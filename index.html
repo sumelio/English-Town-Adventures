@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>English Town Adventures — RPG para aprender inglés B2</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ══════════ PANTALLA DE INICIO ══════════ -->
+<div id="start-screen" class="screen">
+  <div class="start-card">
+    <div class="logo-owl">🦉</div>
+    <h1>English Town<br>Adventures</h1>
+    <p class="tagline">Un RPG donde vives en inglés.<br>
+    Habla 🎤 · Escucha 🎧 · Explora 🗺️ · Nivel B2</p>
+    <div class="accent-row">
+      <span title="Zari — acento americano">🇺🇸</span>
+      <span title="Oscar — acento británico">🇬🇧</span>
+      <span title="Lin — acento australiano">🇦🇺</span>
+      <span title="Priya — acento indio">🇮🇳</span>
+    </div>
+    <button id="btn-start" class="btn btn-green btn-big">▶ &nbsp;JUGAR</button>
+    <p class="mic-note" id="mic-support-note">Se recomienda Chrome para usar el micrófono 🎤</p>
+  </div>
+</div>
+
+<!-- ══════════ JUEGO ══════════ -->
+<div id="game-screen" class="screen hidden">
+
+  <!-- HUD superior -->
+  <div id="hud">
+    <div class="hud-item" title="Nivel del jugador"><span class="hud-icon">🏅</span><span id="hud-level">1</span></div>
+    <div class="hud-item" title="Experiencia"><span class="hud-icon">⚡</span><span id="hud-xp">0</span> XP</div>
+    <div class="hud-item" title="Racha de respuestas correctas"><span class="hud-icon">🔥</span><span id="hud-streak">0</span></div>
+    <div class="hud-item" title="Monedas"><span class="hud-icon">🪙</span><span id="hud-coins">0</span></div>
+    <div class="hud-item hearts" title="Vidas"><span class="hud-icon">❤️</span><span id="hud-hearts">5</span></div>
+    <button id="btn-quests" class="hud-btn" title="Misiones">📜</button>
+  </div>
+
+  <!-- Barra de misión activa -->
+  <div id="quest-banner" class="hidden">
+    <div class="qb-stage">MISIÓN ACTIVA</div>
+    <div class="qb-title" id="quest-banner-title"></div>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Indicación de interacción -->
+  <div id="interact-hint" class="hidden">Pulsa <b>E</b> / toca para hablar 💬</div>
+
+  <!-- Controles táctiles -->
+  <div id="touch-controls">
+    <div id="dpad">
+      <button data-dir="up">▲</button>
+      <button data-dir="left">◀</button>
+      <button data-dir="down">▼</button>
+      <button data-dir="right">▶</button>
+    </div>
+    <button id="btn-action">💬</button>
+  </div>
+
+  <!-- ══════ PANEL DE DIÁLOGO / EJERCICIOS ══════ -->
+  <div id="dialog-overlay" class="hidden">
+    <div id="dialog-box">
+      <div id="dialog-header">
+        <span id="npc-badge"></span>
+        <span id="npc-accent"></span>
+        <button id="btn-close-dialog" title="Salir de la conversación">✕</button>
+      </div>
+      <div id="dialog-body">
+        <div id="npc-line">
+          <button id="btn-replay" title="Escuchar de nuevo">🔊</button>
+          <p id="npc-text"></p>
+        </div>
+        <div id="exercise-area"></div>
+      </div>
+      <div id="dialog-feedback" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- ══════ LIBRO DE MISIONES ══════ -->
+  <div id="quest-log" class="hidden">
+    <div class="ql-card">
+      <h2>📜 Misiones</h2>
+      <div id="quest-list"></div>
+      <button id="btn-close-quests" class="btn btn-gray">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ══════ RECOMPENSA ══════ -->
+  <div id="reward-overlay" class="hidden">
+    <div class="reward-card">
+      <div class="reward-burst">🎉</div>
+      <h2 id="reward-title">Quest Complete!</h2>
+      <p id="reward-detail"></p>
+      <button id="btn-reward-ok" class="btn btn-green btn-big">CONTINUAR</button>
+    </div>
+  </div>
+
+  <!-- ══════ SIN VIDAS ══════ -->
+  <div id="gameover-overlay" class="hidden">
+    <div class="reward-card">
+      <div class="reward-burst">💔</div>
+      <h2>¡Te quedaste sin corazones!</h2>
+      <p>Practica un poco más y vuelve a intentarlo.<br>Tus corazones se recargan.</p>
+      <button id="btn-refill" class="btn btn-green btn-big">RECARGAR ❤️ (ver repaso)</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/speech.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

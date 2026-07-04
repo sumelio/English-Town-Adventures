@@ -1,0 +1,412 @@
+/* ══════════════════════════════════════════════════════════════
+   ui.js — HUD, progreso, diálogos y motor de ejercicios
+   ══════════════════════════════════════════════════════════════ */
+
+const $ = id => document.getElementById(id);
+
+/* ─────────── Estado del jugador (persistente) ─────────── */
+const State = {
+  xp: 0, coins: 0, streak: 0, hearts: 5,
+  done: {},          // misiones completadas
+  load() {
+    try {
+      const s = JSON.parse(localStorage.getItem('eta-save') || '{}');
+      Object.assign(this, s);
+      if (this.hearts <= 0) this.hearts = 5;
+    } catch (e) {}
+  },
+  save() {
+    localStorage.setItem('eta-save', JSON.stringify({
+      xp: this.xp, coins: this.coins, streak: this.streak,
+      hearts: this.hearts, done: this.done,
+    }));
+  },
+  get level() { return Math.floor(this.xp / 100) + 1; },
+};
+
+/* ─────────── Sonidos (WebAudio, sin archivos) ─────────── */
+const Sfx = (() => {
+  let ctx = null;
+  function beep(freq, dur, type = 'sine', vol = .18, when = 0) {
+    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime + when);
+    g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + when + dur);
+    o.connect(g).connect(ctx.destination);
+    o.start(ctx.currentTime + when); o.stop(ctx.currentTime + when + dur);
+  }
+  return {
+    ok()    { beep(660, .12); beep(880, .18, 'sine', .18, .11); },
+    bad()   { beep(220, .25, 'sawtooth', .12); },
+    coin()  { beep(988, .09); beep(1319, .18, 'sine', .16, .08); },
+    fanfare() { [523, 659, 784, 1047].forEach((f, i) => beep(f, .22, 'triangle', .2, i * .13)); },
+    pop()   { beep(440, .06, 'square', .06); },
+  };
+})();
+
+/* ─────────── HUD ─────────── */
+function updateHUD(flash) {
+  $('hud-level').textContent = State.level;
+  $('hud-xp').textContent = State.xp;
+  $('hud-streak').textContent = State.streak;
+  $('hud-coins').textContent = State.coins;
+  $('hud-hearts').textContent = State.hearts;
+  if (flash) {
+    const el = $(flash); el.classList.remove('hud-flash');
+    void el.offsetWidth; el.classList.add('hud-flash');
+  }
+  State.save();
+}
+
+function gainXP(n, screenX, screenY) {
+  State.xp += n; updateHUD('hud-xp');
+  const f = document.createElement('div');
+  f.className = 'float-xp'; f.textContent = `+${n} XP`;
+  f.style.left = (screenX ?? window.innerWidth / 2) + 'px';
+  f.style.top = (screenY ?? window.innerHeight / 2) + 'px';
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 1300);
+}
+
+function loseHeart() {
+  State.hearts = Math.max(0, State.hearts - 1);
+  State.streak = 0;
+  updateHUD('hud-hearts'); Sfx.bad();
+  if (State.hearts === 0) {
+    $('gameover-overlay').classList.remove('hidden');
+    return false;
+  }
+  return true;
+}
+
+/* ─────────── Libro de misiones ─────────── */
+function questAvailable(q) {
+  return !State.done[q.id] && (!q.requires || State.done[q.requires]);
+}
+
+function renderQuestLog() {
+  const box = $('quest-list'); box.innerHTML = '';
+  for (const q of QUESTS) {
+    const done = !!State.done[q.id];
+    const avail = questAvailable(q);
+    const div = document.createElement('div');
+    div.className = 'quest-item ' + (done ? 'done' : avail ? 'active' : '');
+    div.innerHTML = `
+      <span class="qi-check">${done ? '✅' : avail ? '⭐' : '🔒'}</span>
+      <div><div class="qi-title">${q.title}</div>
+      <div class="qi-sub">${q.titleEs}${avail && !done ? ' — habla con ' + NPCS[q.npc].name : ''}</div></div>
+      <span class="qi-xp">+${q.xp} XP</span>`;
+    box.appendChild(div);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MOTOR DE DIÁLOGOS / EJERCICIOS
+   ══════════════════════════════════════════════════════════════ */
+const Dialog = {
+  quest: null, stepIndex: 0, open: false,
+  lastText: '', lastAccent: 'en-US', speakTries: 0,
+  progress: {},   // paso guardado por misión (para reanudar)
+
+  start(quest) {
+    this.quest = quest; this.open = true;
+    this.stepIndex = this.progress[quest.id] || 0;
+    $('dialog-overlay').classList.remove('hidden');
+    $('quest-banner').classList.remove('hidden');
+    $('quest-banner-title').textContent = quest.title;
+    this.renderStep();
+  },
+
+  close() {
+    this.open = false;
+    Speech.stop(); Speech.stopListening();
+    $('dialog-overlay').classList.add('hidden');
+    if (!this.quest || State.done[this.quest?.id]) $('quest-banner').classList.add('hidden');
+  },
+
+  step() { return this.quest.steps[this.stepIndex]; },
+
+  npcFor(step) { return NPCS[step.speaker || this.quest.npc]; },
+
+  /* Encabezado + línea del NPC */
+  setNpcLine(step, { hide = false } = {}) {
+    const npc = this.npcFor(step);
+    const accent = step.accent || npc.accent;
+    $('npc-badge').textContent = npc.name;
+    $('npc-badge').style.background = npc.color;
+    $('npc-accent').textContent = `${npc.flag} ${npc.label}`;
+
+    const raw = step.npcText || step.audioText || '';
+    this.lastText = raw.replace(/<\/?v>/g, '');
+    this.lastAccent = accent;
+
+    if (hide) {
+      $('npc-text').innerHTML = '<i style="color:#999">🎧 Escucha con atención… (texto oculto — usa 🔊 para repetir)</i>';
+    } else {
+      // <v>palabra</v> → vocabulario subrayado
+      $('npc-text').innerHTML = raw.replace(/<v>(.+?)<\/v>/g, '<span class="vocab-word">$1</span>');
+    }
+    if (raw) this.speakLine();
+  },
+
+  async speakLine() {
+    const btn = $('btn-replay');
+    btn.classList.add('speaking');
+    await Speech.speak(this.lastText, this.lastAccent);
+    btn.classList.remove('speaking');
+  },
+
+  feedback(ok, msg, sub = '') {
+    const fb = $('dialog-feedback');
+    fb.className = ok ? 'ok' : 'bad';
+    fb.innerHTML = (ok ? '✅ ' : '❌ ') + msg + (sub ? `<span class="fb-sub">${sub}</span>` : '');
+    fb.classList.remove('hidden');
+    ok ? Sfx.ok() : Sfx.bad();
+  },
+  clearFeedback() { $('dialog-feedback').classList.add('hidden'); },
+
+  next() {
+    this.clearFeedback();
+    this.stepIndex++;
+    this.progress[this.quest.id] = this.stepIndex;
+    if (this.stepIndex >= this.quest.steps.length) this.completeQuest();
+    else this.renderStep();
+  },
+
+  onCorrect(explain) {
+    State.streak++;
+    const bonus = State.streak >= 3 ? 2 : 0;
+    gainXP(5 + bonus);
+    updateHUD('hud-streak');
+    this.feedback(true, State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!', explain);
+    setTimeout(() => this.next(), 1600);
+  },
+
+  /* ─────────── Render por tipo de paso ─────────── */
+  renderStep() {
+    this.clearFeedback();
+    this.speakTries = 0;
+    const step = this.step();
+    const area = $('exercise-area'); area.innerHTML = '';
+
+    switch (step.type) {
+      case 'info': {
+        this.setNpcLine(step);
+        if (step.translationHint) area.innerHTML = `<div class="ex-instruction">${step.translationHint}</div>`;
+        const b = document.createElement('button');
+        b.className = 'btn btn-green'; b.textContent = 'Continuar';
+        b.onclick = () => { Sfx.pop(); this.next(); };
+        area.appendChild(b);
+        break;
+      }
+
+      case 'vocab': {
+        // Mantiene visible la frase anterior con la palabra subrayada
+        if (step.npcText) this.setNpcLine(step);
+        this.renderOptions(area, step, `🧠 VOCABULARIO EN CONTEXTO — "${step.word}"`, step.question);
+        break;
+      }
+
+      case 'choice': {
+        if (step.npcText) this.setNpcLine(step);
+        this.renderOptions(area, step, '💬 ELIGE TU RESPUESTA', step.question);
+        break;
+      }
+
+      case 'listen': {
+        this.setNpcLine(step, { hide: true });
+        this.renderOptions(area, step, '🎧 COMPRENSIÓN AUDITIVA', step.question, () => {
+          // al acertar, revela la transcripción
+          $('npc-text').textContent = this.lastText;
+        });
+        break;
+      }
+
+      case 'speak':      this.renderSpeak(area, step); break;
+      case 'speak-free': this.renderSpeakFree(area, step); break;
+    }
+  },
+
+  renderOptions(area, step, label, question, onReveal) {
+    const inst = document.createElement('div');
+    inst.className = 'ex-instruction'; inst.textContent = label;
+    area.appendChild(inst);
+    if (question) {
+      const p = document.createElement('p');
+      p.style.fontWeight = '700'; p.textContent = question;
+      area.appendChild(p);
+    }
+    const opts = [...step.options].sort(() => Math.random() - .5);
+    for (const opt of opts) {
+      const b = document.createElement('button');
+      b.className = 'option-btn'; b.textContent = opt.t;
+      b.onclick = () => {
+        if (opt.ok) {
+          [...area.querySelectorAll('.option-btn')].forEach(x => x.disabled = true);
+          b.classList.add('correct');
+          if (onReveal) onReveal();
+          this.onCorrect(step.explain);
+        } else {
+          b.classList.add('wrong'); b.disabled = true;
+          this.feedback(false, 'No exactamente… pierdes un ❤️. ¡Inténtalo de nuevo!');
+          if (!loseHeart()) this.close();
+        }
+      };
+      area.appendChild(b);
+    }
+  },
+
+  /* ─────────── SPEAKING: repetir frase ─────────── */
+  renderSpeak(area, step) {
+    if (step.npcText) this.setNpcLine(step);
+    area.innerHTML = `
+      <div class="ex-instruction">🎤 SPEAKING — ${step.prompt}</div>
+      <div class="say-this">"${step.say}"
+        <button class="hud-btn" id="btn-hear-model" title="Escuchar modelo" style="font-size:14px">🔊</button>
+      </div>
+      <div class="mic-zone">
+        <button id="btn-mic" title="Mantén y habla">🎤</button>
+        <div class="heard-text" id="heard-text">${Speech.supported ? 'Toca el micrófono y di la frase' : 'Micrófono no disponible — escribe la frase'}</div>
+      </div>
+      <div class="speak-alt" id="speak-alt"></div>`;
+    if (step.hint) area.insertAdjacentHTML('beforeend', `<div class="speak-alt">💡 ${step.hint}</div>`);
+
+    $('btn-hear-model').onclick = () => Speech.speak(step.say, this.lastAccent);
+
+    const finish = () => this.onCorrect('¡Excelente pronunciación! 🗣️');
+
+    if (!Speech.supported) { this.typingFallback(area, step.expected, finish); return; }
+
+    $('btn-mic').onclick = async () => {
+      const mic = $('btn-mic'), heard = $('heard-text');
+      mic.classList.add('listening'); heard.textContent = 'Escuchando… habla ahora';
+      try {
+        const alts = await Speech.listen(this.lastAccent);
+        mic.classList.remove('listening');
+        const res = Speech.evaluate(alts, step.expected);
+        heard.textContent = `Te escuché: "${res.heard}"`;
+        if (res.score >= 0.65) return finish();
+        this.speakTries++;
+        this.feedback(false, this.speakTries >= 3 ? 'Casi…' : 'Casi… inténtalo otra vez, más despacio.',
+          `Coincidencia: ${Math.round(res.score * 100)}%`);
+        if (this.speakTries >= 2) this.offerAlternatives(area, step.expected, finish);
+      } catch (err) {
+        mic.classList.remove('listening');
+        heard.textContent = err.message === 'not-allowed'
+          ? '⚠️ Permite el acceso al micrófono en el navegador'
+          : 'No te escuché bien… inténtalo de nuevo';
+        this.speakTries++;
+        if (this.speakTries >= 2) this.offerAlternatives(area, step.expected, finish);
+      }
+    };
+  },
+
+  /* ─────────── SPEAKING libre con palabras clave ─────────── */
+  renderSpeakFree(area, step) {
+    if (step.npcText) this.setNpcLine(step);
+    area.innerHTML = `
+      <div class="ex-instruction">${step.prompt}</div>
+      <div class="mic-zone">
+        <button id="btn-mic">🎤</button>
+        <div class="heard-text" id="heard-text">${Speech.supported ? 'Responde con tus propias palabras' : 'Micrófono no disponible — escribe tu respuesta'}</div>
+      </div>
+      <div class="speak-alt">Ejemplo: ${step.sample}</div>`;
+
+    const finish = () => this.onCorrect('¡Gran respuesta! Expresarte libremente es puro nivel B2. 💪');
+    const kw = step.keywords, needed = step.needed || 1;
+
+    if (!Speech.supported) {
+      this.typingFallback(area, null, finish, txt => Speech.hasKeywords([txt], kw, needed));
+      return;
+    }
+    $('btn-mic').onclick = async () => {
+      const mic = $('btn-mic'), heard = $('heard-text');
+      mic.classList.add('listening'); heard.textContent = 'Escuchando… habla ahora';
+      try {
+        const alts = await Speech.listen(this.lastAccent);
+        mic.classList.remove('listening');
+        heard.textContent = `Te escuché: "${alts[0]}"`;
+        if (Speech.hasKeywords(alts, kw, needed)) return finish();
+        this.speakTries++;
+        this.feedback(false, 'Mmm, intenta usar vocabulario del tema.', `Ideas: ${kw.slice(0, 5).join(', ')}…`);
+        if (this.speakTries >= 2) this.offerAlternatives(area, null, finish, txt => Speech.hasKeywords([txt], kw, needed));
+      } catch (err) {
+        mic.classList.remove('listening');
+        heard.textContent = 'No te escuché bien… inténtalo de nuevo';
+        this.speakTries++;
+        if (this.speakTries >= 2) this.offerAlternatives(area, null, finish, txt => Speech.hasKeywords([txt], kw, needed));
+      }
+    };
+  },
+
+  /* Tras varios intentos: escribir en vez de hablar (pierde 1 ❤️) */
+  offerAlternatives(area, expected, finish, validator) {
+    if ($('alt-offered')) return;
+    const alt = $('speak-alt') || area;
+    const div = document.createElement('div');
+    div.id = 'alt-offered'; div.className = 'speak-alt';
+    div.innerHTML = `¿Problemas con el micro? <button id="btn-type-instead">Escribir la respuesta (-1 ❤️)</button>`;
+    alt.appendChild(div);
+    $('btn-type-instead').onclick = () => {
+      if (!loseHeart()) return this.close();
+      div.remove();
+      this.typingFallback(area, expected, finish, validator);
+    };
+  },
+
+  typingFallback(area, expected, finish, validator) {
+    if ($('type-answer-input')) return;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <input class="type-answer" id="type-answer-input" placeholder="Escribe tu respuesta en inglés…" autocomplete="off">
+      <button class="btn btn-blue" id="btn-check-typed" style="margin-top:8px">Comprobar</button>`;
+    area.appendChild(wrap);
+    const check = () => {
+      const txt = $('type-answer-input').value.trim();
+      if (!txt) return;
+      const ok = validator ? validator(txt)
+        : Speech.evaluate([txt], expected).score >= 0.7;
+      if (ok) finish();
+      else {
+        this.feedback(false, 'Revisa la frase e inténtalo de nuevo.');
+        if (!loseHeart()) this.close();
+      }
+    };
+    $('btn-check-typed').onclick = check;
+    $('type-answer-input').onkeydown = e => { if (e.key === 'Enter') check(); };
+    $('type-answer-input').focus();
+  },
+
+  /* ─────────── Misión completada ─────────── */
+  completeQuest() {
+    const q = this.quest;
+    delete this.progress[q.id];
+    State.done[q.id] = true;
+    State.coins += q.coins;
+    gainXP(q.xp);
+    updateHUD('hud-coins');
+    Sfx.fanfare();
+    this.close();
+    $('quest-banner').classList.add('hidden');
+
+    $('reward-title').textContent = `${q.title} — Complete!`;
+    const all = QUESTS.every(x => State.done[x.id]);
+    $('reward-detail').innerHTML =
+      `+${q.xp} XP &nbsp;·&nbsp; +${q.coins} 🪙 &nbsp;·&nbsp; Nivel ${State.level}` +
+      (all ? '<br><br>🏆 <b>¡AVENTURA COMPLETADA!</b><br>Dominaste 4 acentos y hablaste inglés B2 real.'
+           : '<br><br>📜 Nueva misión desbloqueada — revisa el mapa (⭐)');
+    $('reward-overlay').classList.remove('hidden');
+  },
+};
+
+/* ─────────── Eventos globales de UI ─────────── */
+$('btn-replay').onclick = () => Dialog.speakLine();
+$('btn-close-dialog').onclick = () => Dialog.close();
+$('btn-quests').onclick = () => { renderQuestLog(); $('quest-log').classList.remove('hidden'); };
+$('btn-close-quests').onclick = () => $('quest-log').classList.add('hidden');
+$('btn-reward-ok').onclick = () => { $('reward-overlay').classList.add('hidden'); Sfx.coin(); };
+$('btn-refill').onclick = () => {
+  State.hearts = 5; State.save(); updateHUD('hud-hearts');
+  $('gameover-overlay').classList.add('hidden');
+};

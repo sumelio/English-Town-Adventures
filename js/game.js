@@ -1,0 +1,361 @@
+/* ══════════════════════════════════════════════════════════════
+   game.js — Motor del mundo 2D: mapa, jugador, NPCs, cámara
+   ══════════════════════════════════════════════════════════════ */
+
+const TILE = 48;
+const MAP_W = MAP_ROWS[0].length;
+const MAP_H = MAP_ROWS.length;
+
+const canvas = $('game-canvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth * devicePixelRatio;
+  canvas.height = window.innerHeight * devicePixelRatio;
+  canvas.style.width = window.innerWidth + 'px';
+  canvas.style.height = window.innerHeight + 'px';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ─────────── Jugador ─────────── */
+const player = {
+  x: 12.5 * TILE, y: 9.5 * TILE,
+  speed: 3.1, dir: 'down', moving: false, anim: 0,
+};
+
+function tileAt(tx, ty) {
+  if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return ' ';
+  return MAP_ROWS[ty][tx];
+}
+function isSolid(tx, ty) {
+  const ch = tileAt(tx, ty);
+  return !'GRS.d'.includes(ch); // sólidos: #, T, W, F, B, letreros y borde
+}
+const isBuilding = ch => ch === '#' || (/[a-z]/.test(ch) && ch !== 'd');
+
+function canMoveTo(px, py) {
+  const r = 13; // radio de colisión
+  for (const [ox, oy] of [[-r, -4], [r, -4], [-r, r], [r, r]]) {
+    if (isSolid(Math.floor((px + ox) / TILE), Math.floor((py + oy) / TILE))) return false;
+  }
+  // colisión con NPCs
+  for (const key in NPCS) {
+    const n = NPCS[key];
+    const nx = (n.x + .5) * TILE, ny = (n.y + .5) * TILE;
+    if (Math.hypot(px - nx, py - ny) < 26) return false;
+  }
+  return true;
+}
+
+/* ─────────── Entrada ─────────── */
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (Dialog.open) return;
+  keys[e.key.toLowerCase()] = true;
+  if (e.key === 'e' || e.key === 'E' || e.key === ' ') tryInteract();
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+// Controles táctiles
+document.querySelectorAll('#dpad button').forEach(b => {
+  const dir = b.dataset.dir;
+  const map = { up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright' };
+  const on = e => { e.preventDefault(); keys[map[dir]] = true; };
+  const off = e => { e.preventDefault(); keys[map[dir]] = false; };
+  b.addEventListener('touchstart', on); b.addEventListener('touchend', off);
+  b.addEventListener('mousedown', on); b.addEventListener('mouseup', off);
+});
+$('btn-action').addEventListener('click', () => tryInteract());
+
+// Tocar un NPC cercano también interactúa
+canvas.addEventListener('click', () => { if (!Dialog.open) tryInteract(); });
+
+/* ─────────── Interacción con NPCs ─────────── */
+function nearestNPC() {
+  let best = null, bestD = 1.9 * TILE;
+  for (const key in NPCS) {
+    const n = NPCS[key];
+    const d = Math.hypot(player.x - (n.x + .5) * TILE, player.y - (n.y + .5) * TILE);
+    if (d < bestD) { bestD = d; best = key; }
+  }
+  return best;
+}
+
+function questForNPC(key) {
+  return QUESTS.find(q => q.npc === key && questAvailable(q));
+}
+
+let toast = null; // burbuja de frase ambiental
+function tryInteract() {
+  const key = nearestNPC();
+  if (!key) return;
+  const quest = questForNPC(key);
+  if (quest) { Sfx.pop(); Dialog.start(quest); return; }
+  // Frase ambiental con su acento
+  const npc = NPCS[key];
+  const line = State.done['big-interview'] && key === 'duo'
+    ? "You're a legend! Come back for new adventures." : IDLE_LINES[key];
+  toast = { key, line, until: performance.now() + 3500 };
+  Speech.speak(line, npc.accent);
+}
+
+/* ─────────── Actualización ─────────── */
+function update(dt) {
+  if (Dialog.open) {
+    player.moving = false;
+    $('interact-hint').classList.add('hidden');
+    return;
+  }
+  let dx = 0, dy = 0;
+  if (keys['arrowup'] || keys['w']) dy -= 1;
+  if (keys['arrowdown'] || keys['s']) dy += 1;
+  if (keys['arrowleft'] || keys['a']) dx -= 1;
+  if (keys['arrowright'] || keys['d']) dx += 1;
+  player.moving = !!(dx || dy);
+  if (player.moving) {
+    const len = Math.hypot(dx, dy);
+    const nx = player.x + (dx / len) * player.speed * dt;
+    const ny = player.y + (dy / len) * player.speed * dt;
+    if (canMoveTo(nx, player.y)) player.x = nx;
+    if (canMoveTo(player.x, ny)) player.y = ny;
+    player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    player.anim += dt * .18;
+  }
+  // Pista de interacción
+  const near = nearestNPC();
+  $('interact-hint').classList.toggle('hidden', !near);
+  if (near) {
+    const q = questForNPC(near);
+    $('interact-hint').innerHTML = q
+      ? `⭐ <b>${NPCS[near].name}</b> tiene una misión — pulsa <b>E</b> / 💬`
+      : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
+  }
+}
+
+/* ─────────── Dibujo ─────────── */
+const COLORS = {
+  grassA: '#7ed957', grassB: '#74cf4d',
+  plazaA: '#eef6fb', plazaB: '#dcedf7',
+  road: '#4a4a55', sidewalk: '#c9c9cf',
+  building: '#8d6748', roof: '#e05252',
+  water: '#4cc9f0', trunk: '#8a5a2b', leaves: '#3fa34d',
+};
+
+function drawTile(ch, tx, ty, sx, sy, t) {
+  const checker = (tx + ty) % 2 === 0;
+  switch (ch) {
+    case 'G':
+      ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      break;
+    case '.': case 'd':
+      ctx.fillStyle = checker ? COLORS.plazaA : COLORS.plazaB;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      if (ch === 'd') { // tapete de entrada
+        ctx.fillStyle = '#f4a259';
+        ctx.fillRect(sx + 6, sy + 6, TILE - 12, TILE - 12);
+      }
+      break;
+    case 'R':
+      ctx.fillStyle = COLORS.road; ctx.fillRect(sx, sy, TILE, TILE);
+      if (ty === 12 && tx % 2 === 0) { // línea central discontinua
+        ctx.fillStyle = '#ffd23f'; ctx.fillRect(sx + 8, sy + TILE - 3, TILE - 16, 5);
+      }
+      break;
+    case 'S':
+      ctx.fillStyle = COLORS.sidewalk; ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.strokeStyle = '#b5b5bc'; ctx.strokeRect(sx + .5, sy + .5, TILE, TILE);
+      break;
+    case 'W': {
+      ctx.fillStyle = COLORS.water; ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = 'rgba(255,255,255,.5)';
+      const w = Math.sin(t / 400 + tx * 2 + ty) * 4;
+      ctx.fillRect(sx + 8 + w, sy + 14, 16, 3);
+      ctx.fillRect(sx + 20 - w, sy + 32, 14, 3);
+      break;
+    }
+    case 'T':
+      ctx.fillStyle = checker ? COLORS.grassA : COLORS.grassB;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = COLORS.trunk; ctx.fillRect(sx + 20, sy + 26, 8, 16);
+      ctx.fillStyle = COLORS.leaves;
+      ctx.beginPath(); ctx.arc(sx + 24, sy + 18, 17, 0, 7); ctx.fill();
+      ctx.fillStyle = '#57c15f';
+      ctx.beginPath(); ctx.arc(sx + 17, sy + 13, 9, 0, 7); ctx.fill();
+      break;
+    case 'F': {
+      ctx.fillStyle = checker ? COLORS.plazaA : COLORS.plazaB;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#9db4c0';
+      ctx.beginPath(); ctx.arc(sx + 24, sy + 24, 20, 0, 7); ctx.fill();
+      ctx.fillStyle = COLORS.water;
+      ctx.beginPath(); ctx.arc(sx + 24, sy + 24, 14, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)';
+      const h = 4 + Math.sin(t / 250) * 3;
+      ctx.fillRect(sx + 22, sy + 24 - h - 6, 4, h + 6);
+      ctx.beginPath(); ctx.arc(sx + 24, sy + 24 - h - 7, 4, 0, 7); ctx.fill();
+      break;
+    }
+    case 'B':
+      ctx.fillStyle = tileAt(tx, ty - 1) === 'G' || tileAt(tx, ty + 1) === 'G'
+        ? (checker ? COLORS.grassA : COLORS.grassB)
+        : (checker ? COLORS.plazaA : COLORS.plazaB);
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#2e7d32'; ctx.fillRect(sx + 4, sy + 14, TILE - 8, 12);
+      ctx.fillStyle = '#256428';
+      ctx.fillRect(sx + 6, sy + 26, 6, 12); ctx.fillRect(sx + TILE - 12, sy + 26, 6, 12);
+      break;
+    case '#':
+      ctx.fillStyle = COLORS.building; ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.strokeRect(sx + .5, sy + .5, TILE, TILE);
+      // techo en la primera fila del bloque
+      if (!isBuilding(tileAt(tx, ty - 1))) {
+        ctx.fillStyle = COLORS.roof; ctx.fillRect(sx, sy, TILE, 14);
+      }
+      break;
+    default:
+      if (/[a-z]/.test(ch)) { // letrero del edificio
+        ctx.fillStyle = COLORS.building; ctx.fillRect(sx, sy, TILE, TILE);
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillRect(sx + 3, sy + 10, TILE - 6, 28);
+        ctx.fillStyle = '#7a4f1d';
+        ctx.font = '900 26px Nunito, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(ch.toUpperCase(), sx + TILE / 2, sy + 25);
+      }
+  }
+}
+
+function drawCharacter(x, y, color, opts = {}) {
+  const { bob = 0, isPlayer = false, name = '', marker = false, t = 0 } = opts;
+  const by = y + bob;
+  // sombra
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ctx.beginPath(); ctx.ellipse(x, y + 20, 15, 5, 0, 0, 7); ctx.fill();
+
+  if (isPlayer) {
+    // Búho verde estilo Duo
+    ctx.fillStyle = '#58cc02';
+    ctx.beginPath(); ctx.ellipse(x, by, 16, 19, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#89e219';
+    ctx.beginPath(); ctx.ellipse(x, by + 6, 10, 11, 0, 0, 7); ctx.fill();
+    // ojos
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x - 6, by - 8, 6, 0, 7); ctx.arc(x + 6, by - 8, 6, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4b4b4b';
+    ctx.beginPath(); ctx.arc(x - 5, by - 8, 2.6, 0, 7); ctx.arc(x + 7, by - 8, 2.6, 0, 7); ctx.fill();
+    // pico
+    ctx.fillStyle = '#f49000';
+    ctx.beginPath(); ctx.moveTo(x - 4, by - 3); ctx.lineTo(x + 4, by - 3); ctx.lineTo(x, by + 3); ctx.fill();
+  } else {
+    // NPC: cuerpo de color + cabeza
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x - 13, by + 18);
+    ctx.quadraticCurveTo(x - 15, by - 6, x, by - 8);
+    ctx.quadraticCurveTo(x + 15, by - 6, x + 13, by + 18);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffcf9f';
+    ctx.beginPath(); ctx.arc(x, by - 13, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4b4b4b';
+    ctx.beginPath(); ctx.arc(x - 3.5, by - 14, 1.7, 0, 7); ctx.arc(x + 3.5, by - 14, 1.7, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, by - 10, 3, .15 * Math.PI, .85 * Math.PI); ctx.strokeStyle = '#4b4b4b'; ctx.lineWidth = 1.3; ctx.stroke();
+  }
+
+  if (name) {
+    ctx.font = '800 11px Nunito, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const w = ctx.measureText(name).width + 12;
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - 46, w, 16, 8); ctx.fill();
+    ctx.fillStyle = '#555'; ctx.fillText(name, x, y - 34);
+  }
+  if (marker) {
+    const my = y - 58 + Math.sin(t / 260) * 5;
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⭐', x, my);
+  }
+}
+
+function draw(t) {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  // cámara
+  let camX = player.x - vw / 2, camY = player.y - vh / 2;
+  camX = Math.max(0, Math.min(MAP_W * TILE - vw, camX));
+  camY = Math.max(0, Math.min(MAP_H * TILE - vh, camY));
+  if (MAP_W * TILE < vw) camX = (MAP_W * TILE - vw) / 2;
+  if (MAP_H * TILE < vh) camY = (MAP_H * TILE - vh) / 2;
+
+  ctx.fillStyle = '#bfe6c9'; ctx.fillRect(0, 0, vw, vh);
+
+  const x0 = Math.max(0, Math.floor(camX / TILE)), x1 = Math.min(MAP_W - 1, Math.ceil((camX + vw) / TILE));
+  const y0 = Math.max(0, Math.floor(camY / TILE)), y1 = Math.min(MAP_H - 1, Math.ceil((camY + vh) / TILE));
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++)
+      drawTile(tileAt(tx, ty), tx, ty, tx * TILE - camX, ty * TILE - camY, t);
+
+  // entidades ordenadas por Y (profundidad)
+  const ents = Object.keys(NPCS).map(k => ({
+    k, y: (NPCS[k].y + .5) * TILE,
+    draw: () => {
+      const n = NPCS[k];
+      drawCharacter((n.x + .5) * TILE - camX, (n.y + .5) * TILE - camY, n.color, {
+        bob: Math.sin(t / 400 + n.x) * 2, name: n.name,
+        marker: !!questForNPC(k), t,
+      });
+    },
+  }));
+  ents.push({
+    k: 'player', y: player.y,
+    draw: () => drawCharacter(player.x - camX, player.y - camY, '', {
+      isPlayer: true,
+      bob: player.moving ? Math.sin(player.anim * 40) * 3 : Math.sin(t / 500) * 1.5,
+    }),
+  });
+  ents.sort((a, b) => a.y - b.y).forEach(e => e.draw());
+
+  // burbuja de diálogo ambiental
+  if (toast && performance.now() < toast.until) {
+    const n = NPCS[toast.key];
+    const bx = (n.x + .5) * TILE - camX, by = (n.y + .5) * TILE - camY - 66;
+    ctx.font = '700 13px Nunito, sans-serif';
+    const w = Math.min(240, ctx.measureText(toast.line).width + 20);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.roundRect(bx - w / 2, by - 14, w, 26, 12); ctx.fill();
+    ctx.strokeStyle = '#e5e5e5'; ctx.stroke();
+    ctx.fillStyle = '#3c3c3c'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(toast.line, bx, by, w - 16);
+  } else toast = null;
+}
+
+/* ─────────── Bucle principal ─────────── */
+let last = performance.now();
+function loop(t) {
+  const dt = Math.min(40, t - last) / 16.6;
+  last = t;
+  update(dt);
+  draw(t);
+  requestAnimationFrame(loop);
+}
+
+/* ─────────── Arranque ─────────── */
+$('btn-start').onclick = async () => {
+  State.load();
+  updateHUD();
+  $('start-screen').classList.add('hidden');
+  $('game-screen').classList.remove('hidden');
+  resize();
+  Sfx.coin();
+  // Saludo de Duo (gesto de usuario ya realizado → TTS permitido)
+  setTimeout(() => {
+    toast = { key: 'duo', line: 'Welcome to English Town! Talk to EDDY in the park. ⭐', until: performance.now() + 5000 };
+    Speech.speak('Welcome to English Town! Find Eddy in the park to start your first adventure.', 'en-US');
+  }, 400);
+  requestAnimationFrame(loop);
+};
+
+if (!Speech.supported) {
+  $('mic-support-note').textContent = '⚠️ Tu navegador no soporta reconocimiento de voz. Los ejercicios de speaking se harán escribiendo. Usa Chrome para hablar 🎤';
+}

@@ -1,0 +1,406 @@
+/* ══════════════════════════════════════════════════════════════
+   data.js — Mundo, personajes y misiones (nivel B2)
+   Tipos de paso:
+   · info       → el NPC habla (texto visible + audio)
+   · vocab      → deducir vocabulario por contexto (palabra subrayada)
+   · choice     → elegir la mejor respuesta (se pierde ❤️ si fallas)
+   · listen     → SOLO audio (texto oculto) + pregunta de comprensión
+   · speak      → decir una frase con el micrófono 🎤
+   · speak-free → responder libremente con palabras clave 🎤
+   ══════════════════════════════════════════════════════════════ */
+
+/* ─────────── MAPA (24 × 18) ───────────
+   G césped · . plaza · # edificio · T árbol · W agua · F fuente
+   B banca · R calle · S acera                                     */
+const MAP_ROWS = [
+  "TTGGGGGGTT....##########",
+  "TGGGGGGGGT....##cafe####",
+  "GGTGGGGGGG....##########",
+  "GGGGGWWGGG........d.....",
+  "GGGGWWWWGG..............",
+  "TGGGGWWGGGB.............",
+  "GGGGGGGGGG.......F......",
+  "TGGBGGGGGG..............",
+  "GGGGGGGGGG..........B...",
+  "....................T...",
+  "........................",
+  "SSSSSSSSSSSSSSSSSSSSSSSS",
+  "RRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRR",
+  "SSSSSSSSSSSSSSSSSSSSSSSS",
+  "..######......##########",
+  "..#stop#......##cinema##",
+  "..######......##########",
+];
+
+/* ─────────── PERSONAJES ─────────── */
+const NPCS = {
+  lin:   { name: 'LIN',   accent: 'en-AU', flag: '🇦🇺', label: 'Acento australiano',
+           color: '#a560f0', x: 4,  y: 7,  role: 'Guardabosques del parque' },
+  eddy:  { name: 'EDDY',  accent: 'en-AU', flag: '🇦🇺', label: 'Acento australiano',
+           color: '#2ec4b6', x: 6,  y: 8,  role: 'Niño del parque' },
+  zari:  { name: 'ZARI',  accent: 'en-US', flag: '🇺🇸', label: 'Acento americano',
+           color: '#ff6fb5', x: 17, y: 3,  role: 'Barista del café' },
+  oscar: { name: 'OSCAR', accent: 'en-GB', flag: '🇬🇧', label: 'Acento británico',
+           color: '#f77f00', x: 18, y: 14, role: 'Taquillero del cine' },
+  priya: { name: 'PRIYA', accent: 'en-IN', flag: '🇮🇳', label: 'Acento indio',
+           color: '#ffc300', x: 4,  y: 14, role: 'Turista perdida' },
+  duo:   { name: 'DUO',   accent: 'en-US', flag: '🦉', label: 'Tu guía',
+           color: '#58cc02', x: 12, y: 8,  role: 'Guía de la aventura' },
+};
+
+/* ─────────── MISIONES ─────────── */
+const QUESTS = [
+
+  /* ════ 1 · EL MAPA EMBARRADO — Parque (🇦🇺) ════ */
+  {
+    id: 'muddy-map',
+    npc: 'eddy',
+    title: 'The Muddy Map',
+    titleEs: 'El mapa embarrado · Parque',
+    xp: 30, coins: 20,
+    steps: [
+      { type: 'info',
+        npcText: "Oh no! Our map of the town is covered in mud. We can't <v>make out</v> any of the street names!",
+        translationHint: 'Pista: toca la palabra subrayada si no la conoces.' },
+
+      { type: 'vocab', word: 'make out',
+        question: 'Por el contexto, ¿qué significa "make out" aquí?',
+        options: [
+          { t: 'Distinguir / ver con claridad', ok: true },
+          { t: 'Dibujar de nuevo', ok: false },
+          { t: 'Recortar con tijeras', ok: false },
+        ],
+        explain: 'Si el mapa está cubierto de lodo, no pueden VER los nombres. "Make out" = distinguir.' },
+
+      { type: 'choice',
+        npcText: "What do you reckon we should do? The mud is still wet.",
+        question: 'Elige la sugerencia más natural (B2):',
+        options: [
+          { t: "If I were you, I'd rinse it off gently with some water.", ok: true },
+          { t: "You must throwing water now.", ok: false },
+          { t: "Map is dirty very much, yes.", ok: false },
+        ],
+        explain: '"If I were you, I\'d..." es la forma B2 de dar consejos. "Rinse off" = enjuagar.' },
+
+      { type: 'speak',
+        npcText: "Good idea! There's a bucket by the pond.",
+        prompt: 'Pídele el cubo de agua — dilo con tu voz:',
+        say: "Could you hand me that bucket of water, please?",
+        expected: [
+          "Could you hand me that bucket of water please",
+          "Can you hand me the bucket of water please",
+          "Could you pass me that bucket of water",
+        ],
+        hint: '"Hand me" = pásame. Entonación de pregunta 😉' },
+
+      { type: 'listen', accent: 'en-AU', speaker: 'lin',
+        audioText: "Careful! Pour the water slowly, otherwise the ink will smear and the whole map will be ruined for good.",
+        question: '🎧 Según Lin, ¿qué pasará si viertes el agua demasiado rápido?',
+        options: [
+          { t: 'La tinta se correrá y el mapa quedará arruinado', ok: true },
+          { t: 'El cubo se romperá', ok: false },
+          { t: 'El estanque se desbordará', ok: false },
+        ],
+        explain: '"The ink will smear" = la tinta se correrá. "For good" = para siempre.' },
+
+      { type: 'speak-free',
+        npcText: "You did it! How does the map look now?",
+        prompt: '🎤 Responde libremente en inglés (ej.: di que ahora está limpio y se puede leer):',
+        keywords: ['clean', 'read', 'better', 'clear', 'good', 'great', 'see'],
+        needed: 1,
+        sample: '"It looks much cleaner now — I can read every street name!"' },
+
+      { type: 'info',
+        npcText: "Thanks a million! You really saved the day. Take these coins — you've earned them!" },
+    ],
+  },
+
+  /* ════ 2 · CRISIS EN EL CAFÉ — Café (🇺🇸) ════ */
+  {
+    id: 'coffee-crisis',
+    npc: 'zari',
+    requires: 'muddy-map',
+    title: 'Coffee Crisis',
+    titleEs: 'Crisis en el café · The Golden Bean',
+    xp: 40, coins: 25,
+    steps: [
+      { type: 'info',
+        npcText: "Welcome to The Golden Bean! I'm afraid we've <v>run out of</v> oat milk — the delivery van broke down on the highway this morning." },
+
+      { type: 'vocab', word: 'run out of',
+        question: '¿Qué significa "run out of" en este contexto?',
+        options: [
+          { t: 'Quedarse sin algo', ok: true },
+          { t: 'Salir corriendo de un lugar', ok: false },
+          { t: 'Derramar un líquido', ok: false },
+        ],
+        explain: 'La furgoneta se averió → no llegó la leche → se QUEDARON SIN leche de avena.' },
+
+      { type: 'choice',
+        npcText: "So, what can I get you instead?",
+        question: 'Pide algo de forma educada y natural (B2):',
+        options: [
+          { t: "That's a shame. In that case, I'll settle for a regular latte instead.", ok: true },
+          { t: "Give me coffee. Fast.", ok: false },
+          { t: "I am wanting one coffee with the milk of cow.", ok: false },
+        ],
+        explain: '"I\'ll settle for..." = me conformaré con... Fórmula educada típica de B2.' },
+
+      { type: 'listen', accent: 'en-US', speaker: 'zari',
+        audioText: "That'll be four seventy-five. Would you like the receipt? And shall I heat up the blueberry muffin for you while you wait?",
+        question: '🎧 ¿Qué ofrece hacer Zari?',
+        options: [
+          { t: 'Calentar el muffin de arándanos', ok: true },
+          { t: 'Regalarte el café', ok: false },
+          { t: 'Llamar a la furgoneta de reparto', ok: false },
+        ],
+        explain: '"Shall I heat up the muffin?" = ¿te caliento el muffin? · Precio: $4.75' },
+
+      { type: 'speak',
+        prompt: 'Acepta y pide además un vaso de agua para llevar:',
+        say: "Yes, please. Could I also get a glass of water to take away?",
+        expected: [
+          "Yes please could I also get a glass of water to take away",
+          "Yes please can I also get a glass of water to go",
+          "Could I get a glass of water to take away",
+        ],
+        hint: '"To take away" (🇬🇧) o "to go" (🇺🇸) = para llevar.' },
+
+      { type: 'speak-free',
+        npcText: "Here you go! By the way... how would you describe your perfect cup of coffee?",
+        prompt: '🎤 Descríbele tu café perfecto (fuerte, dulce, con leche, sin azúcar...):',
+        keywords: ['strong', 'sweet', 'milk', 'sugar', 'black', 'hot', 'bitter', 'cream', 'espresso', 'latte'],
+        needed: 1,
+        sample: '"I like it strong but with a little milk and no sugar."' },
+
+      { type: 'info',
+        npcText: "Great taste! Come back any time — the oat milk arrives tomorrow, fingers crossed!" },
+    ],
+  },
+
+  /* ════ 3 · NOCHE DE CINE — Cine (🇬🇧) ════ */
+  {
+    id: 'movie-night',
+    npc: 'oscar',
+    requires: 'coffee-crisis',
+    title: 'Movie Night',
+    titleEs: 'Noche de cine · Roxy Cinema',
+    xp: 40, coins: 25,
+    steps: [
+      { type: 'info',
+        npcText: "Good evening! Tonight we're screening a thriller that's had rave reviews. Critics say the plot twist will <v>catch you off guard</v>." },
+
+      { type: 'vocab', word: 'catch you off guard',
+        question: '¿Qué significa "catch you off guard"?',
+        options: [
+          { t: 'Tomarte por sorpresa', ok: true },
+          { t: 'Hacerte reír mucho', ok: false },
+          { t: 'Aburrirte', ok: false },
+        ],
+        explain: 'Un "plot twist" (giro de la trama) te toma DESPREVENIDO, por sorpresa.' },
+
+      { type: 'listen', accent: 'en-GB', speaker: 'oscar',
+        audioText: "The film starts at a quarter past eight in Screen Two. I'd advise you to turn up at least twenty minutes early, as the front rows tend to fill up rather quickly.",
+        question: '🎧 ¿A qué hora empieza la película?',
+        options: [
+          { t: 'A las 8:15', ok: true },
+          { t: 'A las 8:45', ok: false },
+          { t: 'A las 7:20', ok: false },
+        ],
+        explain: '"A quarter past eight" = las ocho y cuarto (8:15). "Turn up" = llegar/presentarse.' },
+
+      { type: 'speak',
+        prompt: 'Compra dos entradas para esa función:',
+        say: "I'd like two tickets for the eight fifteen showing, please.",
+        expected: [
+          "I'd like two tickets for the eight fifteen showing please",
+          "I would like two tickets for the 815 showing please",
+          "Two tickets for the eight fifteen showing please",
+        ],
+        hint: '8:15 se dice "eight fifteen". "Showing" = función.' },
+
+      { type: 'choice',
+        npcText: "Certainly. Would you rather sit near the aisle or in the middle of the row?",
+        question: '"Would you rather..." pide tu preferencia. Responde:',
+        options: [
+          { t: "I'd rather sit in the middle, as long as it isn't too close to the screen.", ok: true },
+          { t: "Yes.", ok: false },
+          { t: "I am sit chair middle.", ok: false },
+        ],
+        explain: '"I\'d rather + verbo" = preferiría. "As long as" = siempre y cuando.' },
+
+      { type: 'speak-free',
+        npcText: "Enjoy the film! Just out of curiosity — what kind of films are you into?",
+        prompt: '🎤 Dile qué tipo de películas te gustan:',
+        keywords: ['action', 'comedy', 'horror', 'drama', 'thriller', 'romance', 'documentary',
+                   'science fiction', 'sci-fi', 'animation', 'fantasy', 'adventure', 'movies', 'films'],
+        needed: 1,
+        sample: '"I\'m really into thrillers and science fiction."' },
+
+      { type: 'info',
+        npcText: "Splendid choice! Popcorn's on the house tonight. Enjoy!" },
+    ],
+  },
+
+  /* ════ 4 · LA TURISTA PERDIDA — Parada de bus (🇮🇳) ════ */
+  {
+    id: 'lost-tourist',
+    npc: 'priya',
+    requires: 'movie-night',
+    title: 'The Lost Tourist',
+    titleEs: 'La turista perdida · Parada de bus',
+    xp: 45, coins: 30,
+    steps: [
+      { type: 'info',
+        npcText: "Excuse me! I was supposed to meet my cousin at the museum, but I <v>got off</v> at the wrong stop and now I'm completely lost." },
+
+      { type: 'vocab', word: 'got off',
+        question: '¿Qué significa "got off" aquí?',
+        options: [
+          { t: 'Bajarse (del bus)', ok: true },
+          { t: 'Comprar un boleto', ok: false },
+          { t: 'Quedarse dormida', ok: false },
+        ],
+        explain: '"Get on" = subirse · "Get off" = bajarse. Se bajó en la parada equivocada.' },
+
+      { type: 'choice',
+        npcText: "Could you possibly point me in the right direction?",
+        question: 'Dale indicaciones claras (B2):',
+        options: [
+          { t: "Don't worry. Go straight ahead, take the second left, and you'll see the museum right across from the fountain.", ok: true },
+          { t: "Museum is there. Or there. I don't know.", ok: false },
+          { t: "You walking left right left ok bye.", ok: false },
+        ],
+        explain: '"Across from" = enfrente de. Indicaciones con imperativos + puntos de referencia.' },
+
+      { type: 'speak',
+        prompt: 'Ahora repítele la parte clave de las indicaciones:',
+        say: "Take the second left and the museum is across from the fountain.",
+        expected: [
+          "Take the second left and the museum is across from the fountain",
+          "Take the second left the museum is across from the fountain",
+          "Take the second left and the museum is opposite the fountain",
+        ],
+        hint: '"Second left" = segunda a la izquierda.' },
+
+      { type: 'listen', accent: 'en-IN', speaker: 'priya',
+        audioText: "Thank you so much! By the way, is it within walking distance, or should I catch a taxi to save time?",
+        question: '🎧 ¿Qué quiere saber Priya?',
+        options: [
+          { t: 'Si puede ir caminando o le conviene un taxi', ok: true },
+          { t: 'Si el museo es gratis', ok: false },
+          { t: 'Dónde está su primo', ok: false },
+        ],
+        explain: '"Within walking distance" = a distancia caminable. "Catch a taxi" = tomar un taxi.' },
+
+      { type: 'choice',
+        question: 'Respóndele con un consejo útil:',
+        npcText: "So... taxi or not?",
+        options: [
+          { t: "It's only a ten-minute walk, so taking a taxi wouldn't be worth it.", ok: true },
+          { t: "Taxi very good machine.", ok: false },
+          { t: "Walk you must, taxi you must not, hmm.", ok: false },
+        ],
+        explain: '"It wouldn\'t be worth it" = no valdría la pena. Condicional B2 al rescate.' },
+
+      { type: 'info',
+        npcText: "You've been incredibly helpful! If you're ever in Mumbai, look me up. Take care!" },
+    ],
+  },
+
+  /* ════ 5 · LA GRAN ENTREVISTA — Fuente (todos los acentos) ════ */
+  {
+    id: 'big-interview',
+    npc: 'duo',
+    requires: 'lost-tourist',
+    title: 'The Big Interview',
+    titleEs: 'La gran entrevista · ¡4 acentos, 1 empleo!',
+    xp: 80, coins: 60,
+    steps: [
+      { type: 'info',
+        npcText: "Big news! The town is hiring an English-speaking tour guide. The panel comes from four different countries — you'll need to understand EVERY accent. Ready?" },
+
+      { type: 'listen', accent: 'en-US', speaker: 'zari',
+        audioText: "Let's start. Tell me about yourself. What do you think sets you apart from the other candidates?",
+        question: '🎧 🇺🇸 ¿Qué te pregunta Zari con "sets you apart"?',
+        options: [
+          { t: 'Qué te hace diferente / destacar de los demás', ok: true },
+          { t: 'A qué distancia vives del trabajo', ok: false },
+          { t: 'Con quién viniste a la entrevista', ok: false },
+        ],
+        explain: '"To set someone apart" = distinguir, hacer destacar.' },
+
+      { type: 'speak',
+        prompt: 'Véndete bien 😎 — responde:',
+        say: "I'm a quick learner and I really enjoy working with people.",
+        expected: [
+          "I'm a quick learner and I really enjoy working with people",
+          "I am a quick learner and I enjoy working with people",
+        ],
+        hint: '"Quick learner" = aprendo rápido.' },
+
+      { type: 'listen', accent: 'en-GB', speaker: 'oscar',
+        audioText: "Suppose a tourist turned up late and missed the tour entirely. How would you deal with the situation?",
+        question: '🎧 🇬🇧 ¿Qué situación hipotética plantea Oscar?',
+        options: [
+          { t: 'Un turista llega tarde y pierde el tour', ok: true },
+          { t: 'Un turista pierde su pasaporte', ok: false },
+          { t: 'El autobús del tour se avería', ok: false },
+        ],
+        explain: '"Suppose..." introduce hipótesis. "Turn up late" = llegar tarde. "Deal with" = manejar.' },
+
+      { type: 'choice',
+        question: '¿Cómo manejarías la situación? Elige la respuesta profesional:',
+        npcText: "Well? What would you do?",
+        options: [
+          { t: "I would apologise for the inconvenience and offer to book them onto the next available tour.", ok: true },
+          { t: "Not my problem. The tourist is late, the tourist is sad.", ok: false },
+          { t: "I would to shout them for arrive late.", ok: false },
+        ],
+        explain: 'Condicional + "book them onto" = reservarles. Respuesta diplomática B2.' },
+
+      { type: 'listen', accent: 'en-AU', speaker: 'lin',
+        audioText: "We're keen on someone who can think on their feet. Tell me honestly — can you cope with pressure?",
+        question: '🎧 🇦🇺 "Think on their feet" significa...',
+        options: [
+          { t: 'Reaccionar con rapidez e improvisar bien', ok: true },
+          { t: 'Trabajar de pie todo el día', ok: false },
+          { t: 'Pensar mientras corre', ok: false },
+        ],
+        explain: '"Think on your feet" = pensar rápido. "Cope with" = lidiar con. "Keen on" = interesado en.' },
+
+      { type: 'speak',
+        prompt: 'Última respuesta — con confianza 💪:',
+        say: "Absolutely. I stay calm under pressure and I never give up.",
+        expected: [
+          "Absolutely I stay calm under pressure and I never give up",
+          "I stay calm under pressure and I never give up",
+        ],
+        hint: '"Give up" = rendirse. ¡Tú nunca lo haces!' },
+
+      { type: 'listen', accent: 'en-IN', speaker: 'priya',
+        audioText: "Wonderful! We are all impressed. You've got the job! Can you start the day after tomorrow?",
+        question: '🎧 🇮🇳 ¡Buenas noticias! ¿Cuándo te piden empezar?',
+        options: [
+          { t: 'Pasado mañana', ok: true },
+          { t: 'Mañana', ok: false },
+          { t: 'El próximo mes', ok: false },
+        ],
+        explain: '"The day after tomorrow" = pasado mañana. ¡Y "You\'ve got the job" = el empleo es tuyo! 🎉' },
+
+      { type: 'info',
+        npcText: "CONGRATULATIONS! You understood four accents, spoke with confidence and got the job. You're officially B2 material! 🏆" },
+    ],
+  },
+];
+
+/* Frases que dicen los NPC al pasar cerca (ambiente) */
+const IDLE_LINES = {
+  lin:   "G'day! Lovely weather for a stroll, isn't it?",
+  eddy:  "Hey! Wanna help us out?",
+  zari:  "Fresh coffee, come on in!",
+  oscar: "Evening! The film's about to start.",
+  priya: "Excuse me... hello?",
+  duo:   "Keep going — practice makes perfect!",
+};
