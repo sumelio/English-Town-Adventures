@@ -1,0 +1,328 @@
+# English Town Adventures — Documentación Técnica
+
+> RPG 2D para navegador orientado al aprendizaje de inglés nivel B2 con
+> reconocimiento de voz (speaking) y síntesis de voz multi-acento (listening).
+
+**Versión:** 1.0 · **Stack:** HTML5 + CSS3 + JavaScript vanilla (ES2020+) · **Sin dependencias externas ni backend.**
+
+---
+
+## 1. Arquitectura general
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                        index.html                           │
+│   (pantallas, HUD, overlays, canvas, controles táctiles)    │
+└─────────────────────────────────────────────────────────────┘
+        │ carga en orden (scripts al final del <body>)
+        ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│  speech.js   │→ │   data.js    │→ │    ui.js     │→ │   game.js    │
+│ Motor de voz │  │ Contenido:   │  │ Estado, HUD, │  │ Motor 2D:    │
+│ TTS + ASR +  │  │ mapa, NPCs,  │  │ diálogos y   │  │ render,      │
+│ fuzzy match  │  │ misiones B2  │  │ ejercicios   │  │ física, loop │
+└──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘
+```
+
+El **orden de carga importa**: `ui.js` consume `NPCS`/`QUESTS` de `data.js`,
+y `game.js` consume `$`, `State`, `Dialog`, `Sfx` de `ui.js`.
+
+No hay bundler ni build: se sirve estático con cualquier servidor HTTP
+(`python3 -m http.server 8765`).
+
+### Estructura de archivos
+
+```
+mario_3d/
+├── index.html               # Vistas y overlays (una sola página)
+├── css/style.css            # Tema visual estilo Duolingo
+├── js/
+│   ├── speech.js            # Módulo Speech (IIFE): TTS, ASR, scoring
+│   ├── data.js              # MAP_ROWS, NPCS, QUESTS, IDLE_LINES
+│   ├── ui.js                # State, Sfx, HUD, Dialog (motor de ejercicios)
+│   └── game.js              # Canvas: tilemap, jugador, NPCs, cámara, loop
+└── docs/                    # Esta documentación
+```
+
+---
+
+## 2. Módulo de voz — `js/speech.js`
+
+Módulo autocontenido (IIFE) que expone la API pública:
+
+| Función | Firma | Descripción |
+|---|---|---|
+| `speak` | `(text, lang='en-US', rate=0.92) → Promise` | Sintetiza voz con el acento indicado (`speechSynthesis`). |
+| `stop` | `()` | Cancela cualquier síntesis en curso. |
+| `listen` | `(lang) → Promise<string[]>` | Abre el micrófono y devuelve hasta 4 transcripciones alternativas (`SpeechRecognition`). |
+| `stopListening` | `()` | Detiene el reconocimiento. |
+| `evaluate` | `(alternativas, esperadas) → {score, heard, expected}` | Mejor puntuación difusa entre lo oído y las frases válidas. |
+| `hasKeywords` | `(alternativas, keywords, needed=1) → bool` | Valida respuestas libres por palabras clave. |
+| `supported` | `bool` | `true` si el navegador soporta ASR (Chrome/Edge). |
+
+### 2.1 TTS multi-acento (`speak`, `pickVoice` — speech.js:28)
+
+- Acentos soportados: `en-US`, `en-GB`, `en-AU`, `en-IN`.
+- `pickVoice` selecciona voz por lista de preferencia (`PREFERRED`, voces de
+  alta calidad de macOS/Chrome como *Samantha, Daniel, Karen, Rishi*),
+  con fallback a coincidencia por `lang` y finalmente a cualquier voz `en-*`.
+- Las voces se cargan de forma asíncrona (`synth.onvoiceschanged`).
+- `rate=0.92`: ligeramente más lento que velocidad nativa, apto para B2.
+
+### 2.2 ASR — reconocimiento de voz (`listen` — speech.js:67)
+
+- Usa `window.SpeechRecognition || webkitSpeechRecognition`.
+- `maxAlternatives = 4`: se evalúan todas las hipótesis del reconocedor,
+  no solo la primera (reduce falsos negativos).
+- La promesa rechaza con `Error('no-speech')`, `'not-allowed'`, etc.;
+  la UI traduce estos errores a mensajes amigables.
+
+### 2.3 Algoritmo de coincidencia difusa (speech.js:95-181)
+
+Pipeline de normalización y puntuación:
+
+1. **`normalize`**: minúsculas, apóstrofes unificados, elimina signos,
+   colapsa espacios.
+2. **`expand`**: expande contracciones (`i'm → i am`, `can't → cannot`…)
+   mediante el diccionario `CONTRACTIONS` para que *"I'd like"* ≡ *"I would like"*.
+3. **Filtrado de muletillas** (`FILLER`): `a, an, the, uh, um, please`
+   no penalizan.
+4. **`wordsMatch`**: igualdad exacta o distancia **Levenshtein** tolerada
+   (≤1 para palabras de 4-6 letras, ≤2 para ≥7) → tolera errores leves de
+   pronunciación/transcripción.
+5. **`score`**: emparejamiento greedy 1-a-1 de tokens →
+   `aciertos / tokens_esperados` ∈ [0,1] (bolsa de palabras; no exige orden).
+
+**Umbrales usados por la UI:**
+
+| Contexto | Umbral |
+|---|---|
+| Speaking por voz (`renderSpeak`) | `score ≥ 0.65` |
+| Respuesta escrita (fallback) | `score ≥ 0.70` |
+| Respuesta libre (`speak-free`) | `≥ needed` keywords presentes |
+
+---
+
+## 3. Contenido del juego — `js/data.js`
+
+### 3.1 Mapa (`MAP_ROWS`)
+
+Tilemap ASCII de **24×18** celdas (1 carácter = 1 tile de 48 px):
+
+| Carácter | Tile | ¿Sólido? |
+|---|---|---|
+| `G` | Césped | No |
+| `.` | Plaza (ajedrezada) | No |
+| `S` | Acera | No |
+| `R` | Calle | No |
+| `d` | Tapete de entrada (puerta) | No |
+| `#` | Muro de edificio | Sí |
+| `a-z` | Letra de letrero (cafe/cinema/stop) | Sí |
+| `T` | Árbol | Sí |
+| `W` | Agua (estanque) | Sí |
+| `F` | Fuente | Sí |
+| `B` | Banca | Sí |
+
+> ⚠️ Los letreros usan **minúsculas** para no colisionar con los códigos de
+> tile en mayúsculas. El renderizador los dibuja en mayúsculas
+> (game.js:215-223).
+
+### 3.2 NPCs (`NPCS`)
+
+```js
+{ name, accent, flag, label, color, x, y, role }
+```
+`x, y` en coordenadas de tile. El acento del NPC define el `lang` del TTS
+y del ASR durante sus pasos.
+
+### 3.3 Misiones (`QUESTS`)
+
+```js
+{
+  id: 'coffee-crisis',
+  npc: 'zari',            // NPC que da la misión
+  requires: 'muddy-map',  // gating: misión previa obligatoria (opcional)
+  title, titleEs,
+  xp, coins,              // recompensa al completar
+  steps: [ ... ]          // secuencia lineal de pasos
+}
+```
+
+**Tipos de paso** (contrato consumido por `Dialog.renderStep`, ui.js:187):
+
+| `type` | Campos propios | Mecánica |
+|---|---|---|
+| `info` | `npcText`, `translationHint?` | Narrativa; TTS + botón *Continuar*. |
+| `vocab` | `word`, `question`, `options[]`, `explain` | Deducción de vocabulario por contexto. La frase del paso anterior **permanece visible** con la palabra subrayada (`<v>…</v>`). |
+| `choice` | `npcText?`, `question`, `options[]`, `explain` | Selección de la mejor respuesta B2. |
+| `listen` | `audioText`, `accent`, `speaker`, `question`, `options[]`, `explain` | **Texto oculto**: solo audio + pregunta de comprensión. Al acertar se revela la transcripción. |
+| `speak` | `say`, `expected[]`, `prompt`, `hint?` | Repetir frase por micrófono; evaluación difusa. |
+| `speak-free` | `prompt`, `keywords[]`, `needed`, `sample` | Producción oral libre validada por keywords. |
+
+Convenciones:
+- `options[]` = `{ t: 'texto', ok: bool }` — se barajan al renderizar.
+- `<v>palabra</v>` dentro de `npcText` → se transforma en
+  `<span class="vocab-word">` (subrayado punteado clicable).
+- `speaker` permite que hable un NPC distinto al dueño de la misión
+  (usado en *The Big Interview* para rotar los 4 acentos).
+
+---
+
+## 4. UI y motor de ejercicios — `js/ui.js`
+
+### 4.1 Estado persistente (`State` — ui.js:8)
+
+```js
+{ xp, coins, streak, hearts, done: {questId: true} }
+```
+- Persistencia en `localStorage` bajo la clave **`eta-save`**
+  (auto-guardado en cada `updateHUD`).
+- `level` es un getter derivado: `floor(xp / 100) + 1`.
+- Al cargar, si `hearts ≤ 0` se restauran a 5.
+
+### 4.2 Audio de feedback (`Sfx` — ui.js:28)
+
+Sintetizado en tiempo real con **WebAudio** (osciladores; sin archivos):
+`ok`, `bad`, `coin`, `fanfare`, `pop`. El `AudioContext` se crea perezosamente
+tras el primer gesto del usuario (requisito de autoplay de los navegadores).
+
+### 4.3 Gamificación
+
+| Regla | Implementación |
+|---|---|
+| +5 XP por ejercicio correcto (+2 si racha ≥ 3) | `Dialog.onCorrect` (ui.js:177) |
+| Racha +1 por acierto; se reinicia a 0 al fallar | `onCorrect` / `loseHeart` |
+| −1 ❤️ por fallo en `vocab`/`choice`/`listen`, por respuesta escrita incorrecta y por usar el fallback de teclado | `loseHeart` (ui.js:72) |
+| 0 ❤️ → overlay *game over* con recarga | `#gameover-overlay` |
+| Recompensa de misión: XP + monedas + fanfarria | `Dialog.completeQuest` (ui.js:382) |
+| Animación de XP flotante | `gainXP` crea un `div.float-xp` efímero |
+
+### 4.4 `Dialog` — máquina de estados de conversación (ui.js:107)
+
+```
+start(quest) ──► renderStep() ──► [interacción del usuario]
+     ▲                                   │
+     │        onCorrect() → next() ◄─────┤ acierto
+     │                                   └ fallo → feedback + loseHeart()
+     └── progress[questId]  (reanudación si el jugador cierra el diálogo)
+```
+
+- `progress` (en memoria) guarda el índice de paso por misión: si el jugador
+  cierra la conversación, **reanuda donde iba** al volver a hablar con el NPC.
+  Se borra al completar (`completeQuest`).
+- `setNpcLine` (ui.js:133) fija badge/acento del hablante, renderiza el texto
+  (u oculta para `listen`) y dispara el TTS automáticamente. `lastText` /
+  `lastAccent` alimentan el botón 🔊 *replay*.
+- **Flujo de speaking** (`renderSpeak`, ui.js:261):
+  1. Botón 🎤 → `Speech.listen(acento)` → `Speech.evaluate`.
+  2. `score ≥ 0.65` → correcto; si no, feedback con % de coincidencia.
+  3. Tras **2 intentos fallidos** → `offerAlternatives` ofrece teclear la
+     respuesta a cambio de **−1 ❤️** (`typingFallback`).
+  4. Si el navegador no soporta ASR → fallback de teclado directo (sin costo).
+
+### 4.5 Degradación elegante (compatibilidad)
+
+| Capacidad ausente | Comportamiento |
+|---|---|
+| `SpeechRecognition` (Firefox/Safari) | `Speech.supported = false` → todos los ejercicios orales pasan a modo escrito; aviso en pantalla de inicio. |
+| Voz del acento no instalada | Fallback a cualquier voz `en-*`. |
+| `speechSynthesis` ausente | `speak()` resuelve inmediatamente (el juego sigue jugable con texto, salvo pasos `listen`). |
+
+---
+
+## 5. Motor 2D — `js/game.js`
+
+### 5.1 Render
+
+- Canvas full-screen con corrección de `devicePixelRatio` (`resize`, game.js:12).
+- **Culling**: solo se dibujan los tiles visibles en cámara (game.js draw loop).
+- **Cámara**: sigue al jugador, con *clamp* a los bordes del mapa y centrado
+  si el mapa es menor que el viewport.
+- **Orden de profundidad**: jugador y NPCs se ordenan por `y` antes de
+  dibujarse (z-sorting simple).
+- Animaciones procedurales: agua ondulante, chorro de la fuente, *bob* de
+  personajes, marcador ⭐ flotante — todas funciones de `performance.now()`.
+- Los personajes se dibujan por código (formas canvas), sin sprites:
+  `drawCharacter` (jugador = búho verde; NPC = cuerpo de color + cabeza).
+
+### 5.2 Física y colisión
+
+- Movimiento continuo (no por casillas) con velocidad normalizada en
+  diagonal; `dt` limitado a 40 ms para evitar túneles tras pestañas inactivas.
+- `canMoveTo` (game.js:38) prueba 4 esquinas de una AABB reducida
+  (radio 13 px) contra `isSolid`, y además un radio de 26 px contra cada NPC.
+- Ejes X e Y se resuelven **por separado** → permite deslizarse por paredes.
+
+### 5.3 Entrada
+
+- Teclado: WASD / flechas; `E` o `Espacio` para interactuar.
+- Táctil: D-pad + botón 💬 (`#touch-controls`), oculto vía media query en
+  dispositivos con puntero fino.
+- Clic/tap en el canvas ≡ interactuar con el NPC más cercano.
+
+### 5.4 Interacción con NPCs
+
+- `nearestNPC` (game.js:76): NPC a < 1.9 tiles del jugador.
+- `questForNPC`: primera misión del NPC con `questAvailable(q)`
+  (no completada + prerrequisito cumplido) → inicia `Dialog.start(quest)`.
+- Sin misión → *toast* (burbuja en canvas) + frase ambiental por TTS con el
+  acento del NPC (`IDLE_LINES`).
+
+### 5.5 Bucle principal
+
+```js
+requestAnimationFrame(loop)   // iniciado al pulsar JUGAR
+loop(t):  dt = clamp(t - last) / 16.6   // normalizado a "frames de 60fps"
+          update(dt)                     // pausado si Dialog.open
+          draw(t)
+```
+
+---
+
+## 6. Seguridad y privacidad
+
+- **Sin backend**: ningún dato sale del dispositivo. El audio del micrófono
+  lo procesa el motor de ASR del navegador (en Chrome puede usar servicios
+  de Google, según configuración del propio navegador).
+- Progreso solo en `localStorage`.
+- El contenido de misiones se inyecta vía `innerHTML` pero es **estático y
+  de primera parte** (data.js); no se interpola entrada del usuario en HTML
+  (lo transcrito se inserta con `textContent`).
+- Micrófono: requiere permiso explícito del usuario y contexto seguro
+  (`localhost` o HTTPS).
+
+## 7. Requisitos y despliegue
+
+| Requisito | Detalle |
+|---|---|
+| Navegador recomendado | **Chrome/Edge de escritorio o Android** (ASR + mejores voces) |
+| Servidor | Cualquier estático: `python3 -m http.server 8765` |
+| URL local | `http://localhost:8765` |
+| HTTPS | Obligatorio si se publica (micrófono). En local basta `localhost`. |
+
+## 8. Guía de extensión
+
+**Añadir una misión:** agregar un objeto a `QUESTS` en `data.js` con `npc`,
+`requires` (opcional) y `steps[]` siguiendo los contratos de §3.3.
+No requiere tocar código.
+
+**Añadir un NPC:** nueva entrada en `NPCS` (posición sobre tile transitable),
+frase en `IDLE_LINES` y, si aporta acento nuevo, lista de voces en
+`PREFERRED` (speech.js).
+
+**Añadir un tipo de ejercicio:** nuevo `case` en `Dialog.renderStep`
+(ui.js:187) + su función `renderX`; reutilizar `onCorrect`/`loseHeart`
+para mantener la economía del juego.
+
+**Modificar el mapa:** editar `MAP_ROWS` respetando 24 columnas
+(o ajustar libremente: `MAP_W/MAP_H` se derivan). Validar que los NPCs
+queden en tiles transitables.
+
+## 9. Limitaciones conocidas
+
+- El ASR de Chrome puede transcribir números como dígitos ("8:15");
+  el scoring lo mitiga con frases `expected` alternativas.
+- `SpeechRecognition` no funciona en Firefox ni Safari iOS → modo escrito.
+- `Dialog.progress` no se persiste (reiniciar la página reinicia la misión
+  en curso, no las completadas).
+- Sin gestión de idioma de UI (interfaz fija en español).
