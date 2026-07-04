@@ -39,8 +39,8 @@ const Speech = (() => {
     return voices.find(v => v.lang.startsWith('en')) || null;
   }
 
-  /* Habla un texto con el acento indicado. Devuelve una promesa. */
-  function speak(text, lang = 'en-US', rate = 0.92) {
+  /* TTS local del navegador */
+  function speakLocal(text, lang = 'en-US', rate = 0.92) {
     return new Promise(resolve => {
       if (!synth) return resolve();
       synth.cancel();
@@ -56,7 +56,24 @@ const Speech = (() => {
     });
   }
 
-  function stop() { if (synth) synth.cancel(); }
+  /* Habla un texto con el acento indicado. Devuelve una promesa.
+     Si hay un proveedor de voz IA configurado (⚙️), lo usa;
+     ante cualquier error hace fallback a la voz del navegador. */
+  function speak(text, lang = 'en-US', rate = 0.92) {
+    if (window.AIVoice && AIVoice.enabled()) {
+      if (synth) synth.cancel();
+      return AIVoice.speak(text, lang).catch(err => {
+        console.warn('[AIVoice] fallback a voz del navegador:', err.message || err);
+        return speakLocal(text, lang, rate);
+      });
+    }
+    return speakLocal(text, lang, rate);
+  }
+
+  function stop() {
+    if (synth) synth.cancel();
+    if (window.AIVoice) AIVoice.stop();
+  }
 
   /* ─────────── Reconocimiento de voz (Speaking) ─────────── */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

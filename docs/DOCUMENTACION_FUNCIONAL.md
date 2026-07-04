@@ -68,6 +68,7 @@ El juego transcurre en **English Town**, un pueblo con:
 | Moverse | WASD o flechas | D-pad en pantalla |
 | Interactuar / hablar | `E`, `Espacio` o clic | Botón 💬 o tap |
 | Repetir audio | Botón 🔊 en el diálogo | Ídem |
+| Configurar voz IA | ⚙️ (inicio o HUD) | Ídem |
 | Hablar (speaking) | Botón 🎤 (requiere permiso de micrófono) | Ídem |
 | Ver misiones | Botón 📜 del HUD | Ídem |
 | Salir de conversación | ✕ (se guarda el paso; se reanuda al volver) | Ídem |
@@ -115,6 +116,25 @@ No hay frase única: se valida que la respuesta contenga **vocabulario del
 tema** (palabras clave). Siempre se muestra un ejemplo de respuesta modelo.
 Es el ejercicio de mayor exigencia productiva.
 
+### 4.7 🧩 Collocations (`colloc`)
+Frase con un hueco (`I need to ___ a decision`) y 3 palabras candidatas.
+Solo una **combina de forma natural** en inglés (collocation). Al acertar:
+- el hueco se rellena con animación,
+- se **escucha la frase completa** con el acento del NPC,
+- la explicación contrasta el error típico del hispanohablante
+  (*make/do/take*, *heavy rain* y no ~~strong rain~~, etc.).
+Fallar cuesta 1 ❤️, como en los demás ejercicios de opciones.
+
+**Dónde aparecen:**
+1. **En las misiones** — cada una de las 5 misiones incluye 1 collocation
+   temática integrada en la historia (p. ej. *freshly brewed coffee* en el café).
+2. **Collocation Gym 💪 (repetible)** — entrenamiento rápido de 5 collocations
+   aleatorias de un banco de 24 (verbo+sustantivo, adjetivo+sustantivo,
+   adverbio+adjetivo, expresiones idiomáticas). Recompensa: **+15 XP y +10 🪙
+   cada vez**, jugable sin límite. Se accede de dos formas:
+   - botón **💪** en el HUD,
+   - hablando con **Duo** cuando no tiene misión que darte.
+
 ---
 
 ## 5. Reglas de juego (economía)
@@ -136,6 +156,7 @@ Es el ejercicio de mayor exigencia productiva.
 | Ejercicio correcto | +5 |
 | Bonus por racha 🔥 ≥ 3 | +2 extra por ejercicio |
 | Completar misión | +30 a +80 según misión |
+| Collocation Gym 💪 (repetible) | +15 (+10 🪙) por sesión de 5 collocations |
 
 **Nivel** = 1 + (XP ÷ 100). Se muestra en el HUD.
 
@@ -225,7 +246,7 @@ Mundo abierto — Duo da la bienvenida por voz y señala la primera misión
    │  explorar → acercarse a NPC con ⭐
    ▼
 Conversación (panel inferior estilo chat)
-   │  pasos: info → vocab → choice → listen → speak → speak-free…
+   │  pasos: info → vocab → choice → listen → speak → speak-free → colloc…
    │  feedback inmediato ✅/❌ + explicación gramatical breve
    ▼
 Recompensa 🎉 (+XP, +monedas, nivel) → "Nueva misión desbloqueada"
@@ -239,6 +260,34 @@ Estados especiales:
 - **Micrófono denegado:** mensaje "⚠️ Permite el acceso al micrófono".
 - **Navegador sin ASR:** los ejercicios orales se resuelven escribiendo
   (sin costo de corazón), avisado desde la pantalla de inicio.
+
+---
+
+## 7.1 Configuración de voz IA (⚙️)
+
+Sección opcional que permite que los personajes hablen con **voces
+generadas por IA** en lugar de las del navegador. Accesible desde la
+pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
+
+**Campos del panel:**
+
+| Campo | Descripción |
+|---|---|
+| Proveedor de voz | Voz del navegador (por defecto, gratis) · OpenAI TTS · Google Cloud TTS · ElevenLabs |
+| API Key | Campo tipo contraseña con botón 👁 para mostrar/ocultar. Se guarda solo en el dispositivo. |
+| Voice IDs (solo ElevenLabs) | Un voice ID por acento (🇺🇸/🇬🇧/🇦🇺/🇮🇳), prellenados con voces públicas. |
+| Probar voz | Selector de acento + 🔊: genera un audio real con la configuración actual y muestra ✅/❌ con el detalle del error. |
+| Guardar | Valida (exige API Key si el proveedor no es el navegador) y activa la voz IA. |
+
+**Comportamiento:**
+- Con voz IA activa aparece un **puntito verde** sobre el botón ⚙️.
+- Todos los audios del juego (diálogos, listening, frases ambientales,
+  modelos de speaking) pasan a generarse con el proveedor elegido,
+  **manteniendo el acento de cada personaje**.
+- Si la API falla (clave inválida, sin saldo, sin red), el juego **no se
+  interrumpe**: recae automáticamente en la voz del navegador.
+- Los audios se cachean: repetir 🔊 no consume API de nuevo.
+- Nota mostrada al usuario: Anthropic (Claude) no ofrece TTS por API.
 
 ---
 

@@ -93,10 +93,11 @@ function tryInteract() {
   if (!key) return;
   const quest = questForNPC(key);
   if (quest) { Sfx.pop(); Dialog.start(quest); return; }
+  // Duo sin misión pendiente → Collocation Gym repetible 💪
+  if (key === 'duo') { Sfx.pop(); Dialog.startGym(); return; }
   // Frase ambiental con su acento
   const npc = NPCS[key];
-  const line = State.done['big-interview'] && key === 'duo'
-    ? "You're a legend! Come back for new adventures." : IDLE_LINES[key];
+  const line = IDLE_LINES[key];
   toast = { key, line, until: performance.now() + 3500 };
   Speech.speak(line, npc.accent);
 }
@@ -130,7 +131,9 @@ function update(dt) {
     const q = questForNPC(near);
     $('interact-hint').innerHTML = q
       ? `⭐ <b>${NPCS[near].name}</b> tiene una misión — pulsa <b>E</b> / 💬`
-      : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
+      : near === 'duo'
+        ? `💪 <b>Duo</b> te invita al Collocation Gym — pulsa <b>E</b> / 💬`
+        : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
   }
 }
 

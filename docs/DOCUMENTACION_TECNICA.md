@@ -37,6 +37,7 @@ mario_3d/
 ├── index.html               # Vistas y overlays (una sola página)
 ├── css/style.css            # Tema visual estilo Duolingo
 ├── js/
+│   ├── aivoice.js           # Voz IA por API (OpenAI/Google/ElevenLabs) + panel ⚙️
 │   ├── speech.js            # Módulo Speech (IIFE): TTS, ASR, scoring
 │   ├── data.js              # MAP_ROWS, NPCS, QUESTS, IDLE_LINES
 │   ├── ui.js                # State, Sfx, HUD, Dialog (motor de ejercicios)
@@ -101,6 +102,44 @@ Pipeline de normalización y puntuación:
 | Respuesta escrita (fallback) | `score ≥ 0.70` |
 | Respuesta libre (`speak-free`) | `≥ needed` keywords presentes |
 
+### 2.4 Voz generada por IA — `js/aivoice.js`
+
+Módulo opcional que sustituye el TTS del navegador por **voces de IA vía
+API REST**, manteniendo la misma interfaz. `Speech.speak()` delega en
+`AIVoice.speak(text, accent)` cuando `AIVoice.enabled()` es `true`
+(proveedor ≠ navegador **y** API Key presente); ante cualquier error hace
+**fallback silencioso** a la voz local (speech.js:62-71).
+
+**API pública:** `AIVoice.speak(text, accent) → Promise` ·
+`AIVoice.stop()` · `AIVoice.enabled() → bool`.
+
+| Proveedor | Endpoint | Estrategia de acento |
+|---|---|---|
+| `openai` | `POST api.openai.com/v1/audio/speech` (modelo `gpt-4o-mini-tts`) | Voz por acento (`nova/fable/shimmer/alloy`) + campo `instructions` ("Speak with a British accent…") |
+| `google` | `POST texttospeech.googleapis.com/v1/text:synthesize?key=…` | Voces **Neural2 nativas por región**: `en-US-Neural2-F`, `en-GB-Neural2-B`, `en-AU-Neural2-A`, `en-IN-Neural2-A` (respuesta base64 → Blob) |
+| `eleven` | `POST api.elevenlabs.io/v1/text-to-speech/{voiceId}` (`eleven_multilingual_v2`) | **Voice ID configurable por acento** desde el panel ⚙️ |
+| `browser` | — | Web Speech API local (por defecto, gratis) |
+
+Detalles de implementación:
+
+- **Configuración persistente** en `localStorage` clave **`eta-voice-config`**:
+  `{ provider, apiKey, eleven: {accent → voiceId} }`. La clave **nunca sale
+  del dispositivo** salvo hacia el proveedor elegido (llamada directa
+  browser → API, sin backend intermedio).
+- **Caché LRU de audio** (`Map` de 60 entradas, `URL.createObjectURL`):
+  textos repetidos (replay 🔊, reintentos) no vuelven a facturar contra la API.
+- **Panel ⚙️** (`#settings-overlay`): selector de proveedor, campo API Key
+  (tipo password con toggle 👁), voice IDs de ElevenLabs por acento, selector
+  de acento + botón **🔊 Probar voz** (genera un sample real y reporta
+  éxito/error), y guardado. Accesible desde la pantalla de inicio y el HUD;
+  un **puntito verde** sobre ⚙️ indica "voz IA activa".
+- Anthropic (Claude) no ofrece API de TTS, por lo que no figura como
+  proveedor (se aclara en el propio panel).
+
+> ⚠️ **Seguridad**: exponer una API Key en el navegador es aceptable para
+> uso personal/local. Para publicar el juego, crear un proxy backend que
+> custodie la clave y aplique rate-limiting.
+
 ---
 
 ## 3. Contenido del juego — `js/data.js`
@@ -158,6 +197,7 @@ y del ASR durante sus pasos.
 | `listen` | `audioText`, `accent`, `speaker`, `question`, `options[]`, `explain` | **Texto oculto**: solo audio + pregunta de comprensión. Al acertar se revela la transcripción. |
 | `speak` | `say`, `expected[]`, `prompt`, `hint?` | Repetir frase por micrófono; evaluación difusa. |
 | `speak-free` | `prompt`, `keywords[]`, `needed`, `sample` | Producción oral libre validada por keywords. |
+| `colloc` | `s` (frase con `___`), `w[]` (opciones), `ok` (correcta), `explain` | Gap-fill de **collocations**: elegir la palabra que combina naturalmente. Al acertar se rellena el hueco y se reproduce la frase completa por TTS. |
 
 Convenciones:
 - `options[]` = `{ t: 'texto', ok: bool }` — se barajan al renderizar.
@@ -165,6 +205,24 @@ Convenciones:
   `<span class="vocab-word">` (subrayado punteado clicable).
 - `speaker` permite que hable un NPC distinto al dueño de la misión
   (usado en *The Big Interview* para rotar los 4 acentos).
+
+### 3.x Banco de collocations (`COLLOCATIONS` — data.js)
+
+Array de 24 ítems B2 con el mismo contrato que un paso `colloc`
+(`{ s, w, ok, explain }`), enfocados en errores típicos de hispanohablantes
+(make/do/take, heavy rain, strong coffee, adverbio + adjetivo…).
+
+Se consume desde dos lugares:
+1. **Misiones**: cada una de las 5 quests incluye 1 paso `colloc` temático embebido.
+2. **Collocation Gym** (`Dialog.buildGymQuest()` en ui.js): misión sintética
+   `{ id: 'colloc-gym', repeatable: true, xp: 15, coins: 10 }` con 1 paso `info`
+   (Duo) + 5 ítems aleatorios del banco. `repeatable: true` hace que
+   `completeQuest` **no** la marque en `State.done`, por lo que puede jugarse
+   infinitas veces. Se lanza con `Dialog.startGym()` desde:
+   - el botón **💪** del HUD (`btn-gym`), o
+   - hablando con **Duo** cuando no tiene misión pendiente (game.js `tryInteract`).
+   Si el jugador cierra el gym a medias, la sesión se reutiliza
+   (`Dialog.gymQuest` + `Dialog.progress['colloc-gym']`) para no mezclar sets.
 
 ---
 

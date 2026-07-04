@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>English Town Adventures — RPG para aprender inglés B2</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 
@@ -22,6 +22,7 @@
       <span title="Priya — acento indio">🇮🇳</span>
     </div>
     <button id="btn-start" class="btn btn-green btn-big">▶ &nbsp;JUGAR</button>
+    <button id="btn-settings-start" class="btn btn-gray" style="margin-top:10px">⚙️ Voz IA (API)</button>
     <p class="mic-note" id="mic-support-note">Se recomienda Chrome para usar el micrófono 🎤</p>
   </div>
 </div>
@@ -36,7 +37,9 @@
     <div class="hud-item" title="Racha de respuestas correctas"><span class="hud-icon">🔥</span><span id="hud-streak">0</span></div>
     <div class="hud-item" title="Monedas"><span class="hud-icon">🪙</span><span id="hud-coins">0</span></div>
     <div class="hud-item hearts" title="Vidas"><span class="hud-icon">❤️</span><span id="hud-hearts">5</span></div>
+    <button id="btn-gym" class="hud-btn" title="Collocation Gym — práctica rápida">💪</button>
     <button id="btn-quests" class="hud-btn" title="Misiones">📜</button>
+    <button id="btn-settings" class="hud-btn" title="Configuración de voz IA">⚙️</button>
   </div>
 
   <!-- Barra de misión activa -->
@@ -110,9 +113,66 @@
   </div>
 </div>
 
-<script src="js/speech.js"></script>
-<script src="js/data.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/game.js"></script>
+<!-- ══════ CONFIGURACIÓN DE VOZ IA ══════ -->
+<div id="settings-overlay" class="hidden">
+  <div class="ql-card settings-card">
+    <h2>⚙️ Voz generada por IA</h2>
+    <p class="settings-sub">Conecta un proveedor de TTS por API para que los personajes
+    hablen con voces de IA ultra realistas. Tu API Key se guarda <b>solo en este
+    dispositivo</b> (localStorage) y se envía únicamente al proveedor elegido.<br>
+    <i>Nota: Anthropic (Claude) no ofrece API de texto-a-voz; usa OpenAI, Google o ElevenLabs.</i></p>
+
+    <div class="settings-field">
+      <label for="sel-provider">Proveedor de voz</label>
+      <select id="sel-provider">
+        <option value="browser">🖥️ Voz del navegador (gratis, sin API)</option>
+        <option value="openai">🤖 OpenAI TTS (gpt-4o-mini-tts)</option>
+        <option value="google">🔵 Google Cloud Text-to-Speech (Neural2)</option>
+        <option value="eleven">🎙️ ElevenLabs</option>
+      </select>
+    </div>
+
+    <p id="provider-help" class="settings-help"></p>
+
+    <div class="settings-field" id="apikey-row">
+      <label for="inp-apikey">API Key</label>
+      <div class="key-row">
+        <input type="password" id="inp-apikey" placeholder="sk-… / AIza… / xi-…" autocomplete="off" spellcheck="false">
+        <button id="btn-toggle-key" class="hud-btn" title="Mostrar/ocultar">👁</button>
+      </div>
+    </div>
+
+    <div id="eleven-rows" class="hidden">
+      <label class="settings-label">Voice ID por acento (ElevenLabs)</label>
+      <div class="settings-field mini"><label>🇺🇸 en-US</label><input id="ev-en-US" spellcheck="false"></div>
+      <div class="settings-field mini"><label>🇬🇧 en-GB</label><input id="ev-en-GB" spellcheck="false"></div>
+      <div class="settings-field mini"><label>🇦🇺 en-AU</label><input id="ev-en-AU" spellcheck="false"></div>
+      <div class="settings-field mini"><label>🇮🇳 en-IN</label><input id="ev-en-IN" spellcheck="false"></div>
+    </div>
+
+    <div class="test-row">
+      <select id="sel-test-accent">
+        <option value="en-US">🇺🇸 Americano</option>
+        <option value="en-GB">🇬🇧 Británico</option>
+        <option value="en-AU">🇦🇺 Australiano</option>
+        <option value="en-IN">🇮🇳 Indio</option>
+      </select>
+      <button id="btn-test-voice" class="btn btn-blue">🔊 Probar voz</button>
+    </div>
+
+    <div id="voice-status" class="voice-status"></div>
+
+    <div class="settings-actions">
+      <button id="btn-save-voice" class="btn btn-green">💾 Guardar</button>
+      <button id="btn-close-settings" class="btn btn-gray">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/aivoice.js?v=3"></script>
+<script src="js/speech.js?v=3"></script>
+<script src="js/data.js?v=3"></script>
+<script src="js/ui.js?v=3"></script>
+<script src="js/game.js?v=3"></script>
 </body>
 </html>

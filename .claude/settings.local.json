@@ -5,7 +5,15 @@
       "Bash(python3:*)",
       "Bash(/dev/null)",
       "Bash(curl:*)",
-      "Bash(open http://localhost:8765)"
+      "Bash(open http://localhost:8765)",
+      "Bash('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --headless=new --disable-gpu --enable-logging=stderr --virtual-time-budget=4000 --dump-dom http://localhost:8765 2)",
+      "Bash('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --headless=new --disable-gpu --virtual-time-budget=3000 --dump-dom http://localhost:8765)",
+      "Bash('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --headless=new --disable-gpu --enable-logging=stderr --virtual-time-budget=8000 --dump-dom http://localhost:8765/test_click.html 2)",
+      "Bash(for f in js/*.js)",
+      "Bash(do node --check:*)",
+      "Bash(echo:*)",
+      "Bash(done)",
+      "Bash('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' --headless=new --disable-gpu --enable-logging=stderr --virtual-time-budget=4000 --dump-dom http://localhost:8765)"
     ],
     "deny": [],
     "ask": []

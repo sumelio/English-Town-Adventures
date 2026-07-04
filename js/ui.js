@@ -225,7 +225,50 @@ const Dialog = {
 
       case 'speak':      this.renderSpeak(area, step); break;
       case 'speak-free': this.renderSpeakFree(area, step); break;
+      case 'colloc':     this.renderColloc(area, step); break;
     }
+  },
+
+  /* ─────────── COLLOCATIONS: completar la combinación natural ─────────── */
+  renderColloc(area, step) {
+    if (step.npcText) this.setNpcLine(step);
+    const inst = document.createElement('div');
+    inst.className = 'ex-instruction';
+    inst.textContent = '🧩 COLLOCATION — elige la palabra que combina naturalmente';
+    area.appendChild(inst);
+
+    const sent = document.createElement('p');
+    sent.className = 'colloc-sentence';
+    const [before, after] = step.s.split('___');
+    sent.append(before);
+    const gap = document.createElement('span');
+    gap.className = 'colloc-gap'; gap.textContent = '______';
+    sent.appendChild(gap);
+    sent.append(after ?? '');
+    area.appendChild(sent);
+
+    const words = [...step.w].sort(() => Math.random() - .5);
+    const row = document.createElement('div');
+    row.className = 'colloc-words';
+    for (const word of words) {
+      const b = document.createElement('button');
+      b.className = 'option-btn colloc-word'; b.textContent = word;
+      b.onclick = () => {
+        if (word === step.ok) {
+          [...row.querySelectorAll('button')].forEach(x => x.disabled = true);
+          b.classList.add('correct');
+          gap.textContent = step.ok; gap.classList.add('filled');
+          Speech.speak(step.s.replace('___', step.ok), this.lastAccent);
+          this.onCorrect(step.explain);
+        } else {
+          b.classList.add('wrong'); b.disabled = true;
+          this.feedback(false, 'Esa combinación no suena natural en inglés… pierdes un ❤️.');
+          if (!loseHeart()) this.close();
+        }
+      };
+      row.appendChild(b);
+    }
+    area.appendChild(row);
   },
 
   renderOptions(area, step, label, question, onReveal) {
@@ -382,13 +425,23 @@ const Dialog = {
   completeQuest() {
     const q = this.quest;
     delete this.progress[q.id];
-    State.done[q.id] = true;
+    if (!q.repeatable) State.done[q.id] = true;
     State.coins += q.coins;
     gainXP(q.xp);
     updateHUD('hud-coins');
     Sfx.fanfare();
     this.close();
     $('quest-banner').classList.add('hidden');
+
+    if (q.repeatable) {
+      this.gymQuest = null;   // la próxima sesión trae collocations nuevas
+      $('reward-title').textContent = `${q.title} — Well done!`;
+      $('reward-detail').innerHTML =
+        `+${q.xp} XP &nbsp;·&nbsp; +${q.coins} 🪙 &nbsp;·&nbsp; Nivel ${State.level}` +
+        '<br><br>💪 Puedes volver a entrenar cuando quieras (💪 o hablando con Duo).';
+      $('reward-overlay').classList.remove('hidden');
+      return;
+    }
 
     $('reward-title').textContent = `${q.title} — Complete!`;
     const all = QUESTS.every(x => State.done[x.id]);
@@ -398,12 +451,40 @@ const Dialog = {
            : '<br><br>📜 Nueva misión desbloqueada — revisa el mapa (⭐)');
     $('reward-overlay').classList.remove('hidden');
   },
+
+  /* ══════════ COLLOCATION GYM (repetible) ══════════ */
+  gymQuest: null,
+
+  buildGymQuest() {
+    const pick = [...COLLOCATIONS].sort(() => Math.random() - .5).slice(0, 5);
+    return {
+      id: 'colloc-gym', npc: 'duo', repeatable: true,
+      title: 'Collocation Gym 💪', titleEs: 'Gimnasio de collocations',
+      xp: 15, coins: 10,
+      steps: [
+        {
+          type: 'info',
+          npcText: "Welcome to the Collocation Gym! Native speakers don't just use correct words — they use words that <v>go together</v>. Ready for 5 quick rounds?",
+          translationHint: '💪 Las <b>collocations</b> son combinaciones naturales de palabras (make a decision, heavy rain…). Acierta las 5 para ganar +15 XP y +10 🪙. ¡Puedes entrenar las veces que quieras!',
+        },
+        ...pick.map(c => ({ type: 'colloc', ...c })),
+      ],
+    };
+  },
+
+  startGym() {
+    if (this.open) return;
+    // Reusar la sesión si quedó a medias (para no mezclar sets aleatorios)
+    if (!this.gymQuest || !this.progress['colloc-gym']) this.gymQuest = this.buildGymQuest();
+    this.start(this.gymQuest);
+  },
 };
 
 /* ─────────── Eventos globales de UI ─────────── */
 $('btn-replay').onclick = () => Dialog.speakLine();
 $('btn-close-dialog').onclick = () => Dialog.close();
 $('btn-quests').onclick = () => { renderQuestLog(); $('quest-log').classList.remove('hidden'); };
+$('btn-gym').onclick = () => { Sfx.pop(); Dialog.startGym(); };
 $('btn-close-quests').onclick = () => $('quest-log').classList.add('hidden');
 $('btn-reward-ok').onclick = () => { $('reward-overlay').classList.add('hidden'); Sfx.coin(); };
 $('btn-refill').onclick = () => {

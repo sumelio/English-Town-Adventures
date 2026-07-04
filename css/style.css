@@ -168,6 +168,24 @@ html, body { height: 100%; overflow: hidden; background: #ddf4ff; color: var(--t
 .option-btn.correct { background: #d7ffb8; border-color: var(--green); box-shadow: 0 3px 0 var(--green); }
 .option-btn.wrong { background: #ffdfe0; border-color: var(--red); box-shadow: 0 3px 0 var(--red); }
 
+/* Collocations */
+.colloc-sentence {
+  background: #fffbe8; border: 2px dashed #ffc800; border-radius: 14px;
+  padding: 14px 18px; font-size: 17px; font-weight: 600; line-height: 1.6;
+}
+.colloc-gap {
+  display: inline-block; min-width: 74px; text-align: center;
+  border-bottom: 3px solid #ffc800; color: #b8860b; font-weight: 800;
+  letter-spacing: 2px; padding: 0 6px;
+}
+.colloc-gap.filled {
+  border-bottom-color: var(--green); color: var(--green);
+  letter-spacing: normal; animation: gap-pop .3s;
+}
+@keyframes gap-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.colloc-words { display: flex; flex-wrap: wrap; gap: 10px; }
+.colloc-word { text-align: center; flex: 1 1 auto; min-width: 90px; }
+
 /* Speaking */
 .mic-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 0; }
 .say-this {
@@ -231,6 +249,43 @@ input.type-answer {
 .reward-burst { font-size: 64px; animation: bounce 1s infinite; }
 .reward-card h2 { color: var(--green); margin: 10px 0 8px; }
 .reward-card p { color: #777; margin-bottom: 20px; font-size: 15px; line-height: 1.5; }
+
+/* ══════════ Configuración de voz IA ══════════ */
+#settings-overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgba(20,40,60,.55);
+  display: flex; align-items: center; justify-content: center;
+}
+.settings-card { width: min(520px, 94%); gap: 10px; }
+.settings-sub { font-size: 13px; color: #888; line-height: 1.5; }
+.settings-field { display: flex; flex-direction: column; gap: 5px; }
+.settings-field label, .settings-label { font-size: 12.5px; font-weight: 800; color: #999; text-transform: uppercase; letter-spacing: .5px; }
+.settings-field select, .settings-field input {
+  font-family: inherit; font-size: 15px; padding: 10px 12px;
+  border: 2px solid #e5e5e5; border-radius: 12px; background: #fff; width: 100%;
+}
+.settings-field.mini { flex-direction: row; align-items: center; gap: 8px; }
+.settings-field.mini label { width: 90px; flex-shrink: 0; text-transform: none; }
+.settings-field.mini input { font-size: 13px; padding: 7px 10px; }
+.key-row { display: flex; gap: 8px; align-items: center; }
+.settings-help { font-size: 13px; color: #777; background: #f0faff; border-radius: 10px; padding: 10px 12px; line-height: 1.45; }
+.settings-help a { color: var(--blue-dark); font-weight: 700; }
+.test-row { display: flex; gap: 10px; align-items: center; }
+.test-row select {
+  font-family: inherit; font-size: 14px; padding: 10px; flex: 1;
+  border: 2px solid #e5e5e5; border-radius: 12px; background: #fff;
+}
+.voice-status { min-height: 20px; font-size: 14px; font-weight: 700; }
+.voice-status.ok { color: var(--green-dark); }
+.voice-status.err { color: var(--red); }
+.settings-actions { display: flex; gap: 10px; }
+.settings-actions .btn { flex: 1; }
+/* Puntito verde en ⚙️ cuando la voz IA está activa */
+#btn-settings.ai-on, #btn-settings-start.ai-on { position: relative; }
+#btn-settings.ai-on::after, #btn-settings-start.ai-on::after {
+  content: ''; position: absolute; top: -3px; right: -3px;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: var(--green); border: 2px solid #fff;
+}
 
 /* XP flotante en canvas */
 .float-xp {
