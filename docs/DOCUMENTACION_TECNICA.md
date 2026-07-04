@@ -146,7 +146,9 @@ Detalles de implementación:
 
 ### 3.1 Mapa (`MAP_ROWS`)
 
-Tilemap ASCII de **24×18** celdas (1 carácter = 1 tile de 48 px):
+Tilemap ASCII de **34×30** celdas (1 carácter = 1 tile de 48 px).
+Distritos: parque + café + **mercado** (norte), cine + **biblioteca** (calle),
+**clínica** + **hotel** (sur) y **playa con muelle** (costa inferior).
 
 | Carácter | Tile | ¿Sólido? |
 |---|---|---|
@@ -155,16 +157,23 @@ Tilemap ASCII de **24×18** celdas (1 carácter = 1 tile de 48 px):
 | `S` | Acera | No |
 | `R` | Calle | No |
 | `d` | Tapete de entrada (puerta) | No |
+| `A` | Arena de playa | No |
+| `P` | Muelle de madera (sobre agua) | No |
 | `#` | Muro de edificio | Sí |
-| `a-z` | Letra de letrero (cafe/cinema/stop) | Sí |
+| `a-z` | Letra de letrero (cafe/cinema/stop/market/library/clinic/hotel) | Sí |
 | `T` | Árbol | Sí |
-| `W` | Agua (estanque) | Sí |
+| `W` | Agua (estanque / mar) | Sí |
 | `F` | Fuente | Sí |
-| `B` | Banca | Sí |
+| `B` | Banca (fondo césped/plaza/arena según vecinos) | Sí |
 
 > ⚠️ Los letreros usan **minúsculas** para no colisionar con los códigos de
-> tile en mayúsculas. El renderizador los dibuja en mayúsculas
-> (game.js:215-223).
+> tile en mayúsculas, y **nunca contienen la letra `d`** (reservada para
+> puertas transitables). El renderizador los dibuja en mayúsculas
+> (game.js, rama `default` de `drawTile`).
+>
+> La línea amarilla central de la calle es genérica: se dibuja en el tile `R`
+> cuyo vecino inferior también es `R` y el superior no (funciona con cualquier
+> calle de 2 filas, sin filas hardcodeadas).
 
 ### 3.2 NPCs (`NPCS`)
 
@@ -173,6 +182,11 @@ Tilemap ASCII de **24×18** celdas (1 carácter = 1 tile de 48 px):
 ```
 `x, y` en coordenadas de tile. El acento del NPC define el `lang` del TTS
 y del ASR durante sus pasos.
+
+**11 NPCs**: lin 🇦🇺, eddy 🇦🇺, zari 🇺🇸 (café), oscar 🇬🇧 (cine),
+priya 🇮🇳 (turista), duo 🇺🇸 (entrevistador + gym), raj 🇮🇳 (mercado),
+maya 🇬🇧 (biblioteca), sam 🇺🇸 (clínica), felix 🇬🇧 (hotel),
+chloe 🇦🇺 (socorrista de playa). Cada uno tiene su `IDLE_LINES[key]`.
 
 ### 3.3 Misiones (`QUESTS`)
 
@@ -213,7 +227,7 @@ Array de 24 ítems B2 con el mismo contrato que un paso `colloc`
 (make/do/take, heavy rain, strong coffee, adverbio + adjetivo…).
 
 Se consume desde dos lugares:
-1. **Misiones**: cada una de las 5 quests incluye 1 paso `colloc` temático embebido.
+1. **Misiones**: las 10 quests incluyen 1 paso `colloc` temático embebido.
 2. **Collocation Gym** (`Dialog.buildGymQuest()` en ui.js): misión sintética
    `{ id: 'colloc-gym', repeatable: true, xp: 15, coins: 10 }` con 1 paso `info`
    (Duo) + 5 ítems aleatorios del banco. `repeatable: true` hace que
@@ -372,7 +386,7 @@ frase en `IDLE_LINES` y, si aporta acento nuevo, lista de voces en
 (ui.js:187) + su función `renderX`; reutilizar `onCorrect`/`loseHeart`
 para mantener la economía del juego.
 
-**Modificar el mapa:** editar `MAP_ROWS` respetando 24 columnas
+**Modificar el mapa:** editar `MAP_ROWS` respetando 34 columnas
 (o ajustar libremente: `MAP_W/MAP_H` se derivan). Validar que los NPCs
 queden en tiles transitables.
 

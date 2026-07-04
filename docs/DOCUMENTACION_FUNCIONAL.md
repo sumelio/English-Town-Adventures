@@ -38,11 +38,16 @@ El juego transcurre en **English Town**, un pueblo con:
 | Zona | Ubicación en mapa | Uso |
 |---|---|---|
 | 🌳 Parque (estanque, bancas) | Noroeste | Misión 1 |
-| ☕ Café "The Golden Bean" | Noreste | Misión 2 |
+| ☕ Café "The Golden Bean" | Norte | Misión 2 |
+| 🍎 Mercado "MARKET" | Noreste | Misión 6 |
 | ⛲ Plaza con fuente | Centro | Punto de encuentro / misión 5 |
-| 🚌 Parada "STOP" | Suroeste | Misión 4 |
-| 🎬 Cine "CINEMA" | Sureste | Misión 3 |
-| 🛣️ Calle con aceras | Franja sur | Conexión entre zonas |
+| 🚌 Parada "STOP" | Oeste (calle) | Misión 4 |
+| 🎬 Cine "CINEMA" | Centro (calle) | Misión 3 |
+| 📚 Biblioteca "LIBRARY" | Este (calle) | Misión 7 |
+| 🏥 Clínica "CLINIC" | Suroeste | Misión 8 |
+| 🏨 Hotel "HOTEL" | Sur | Misión 9 |
+| 🏖️ Playa con muelle | Costa sur | Misión 10 (final) |
+| 🛣️ Calle con aceras | Franja central | Conexión entre zonas |
 
 ### Personajes (NPCs)
 
@@ -54,6 +59,11 @@ El juego transcurre en **English Town**, un pueblo con:
 | **ZARI** | 🇺🇸 americano | Barista | Coffee Crisis |
 | **OSCAR** | 🇬🇧 británico | Taquillero del cine | Movie Night |
 | **PRIYA** | 🇮🇳 indio | Turista perdida | The Lost Tourist |
+| **RAJ** | 🇮🇳 indio | Vendedor del mercado | Market Day |
+| **MAYA** | 🇬🇧 británico | Bibliotecaria | The Overdue Book |
+| **SAM** | 🇺🇸 americano | Doctora de la clínica | Under the Weather |
+| **FELIX** | 🇬🇧 británico | Conserje del hotel | The VIP Guest |
+| **CHLOE** | 🇦🇺 australiano | Socorrista de la playa | Beach Patrol (final) |
 
 - Un NPC con **⭐ flotante** tiene misión disponible.
 - Hablar con un NPC sin misión reproduce una **frase ambiental por voz**
@@ -231,8 +241,61 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Lin | 🇦🇺 | Listening: *think on your feet*, *cope with pressure* + speaking |
 | Priya | 🇮🇳 | Listening final: *"the day after tomorrow"* → ¡contratado! 🏆 |
 
-**Total del contenido:** 5 misiones · 33 pasos · ~14 ejercicios de listening
-con texto oculto · 9 de speaking · 10+ ítems de vocabulario B2.
+### M6 · Market Day — Mercado · 🇮🇳 · +45 XP, +30 🪙
+| Contenido | Detalle |
+|---|---|
+| Vocabulario | *bargain*, *knock off*, *that comes to…* |
+| Función comunicativa | Comprar con cantidades naturales (*half a kilo*, *a couple of*) |
+| Listening (IN) | Oferta: 3 mangos → 50 p de descuento |
+| Speaking | Aceptar el trato (*"That sounds like a great deal…"*) |
+| Collocation | **give** a discount |
+| Speaking libre | Frutas que comes normalmente |
+
+### M7 · The Overdue Book — Biblioteca · 🇬🇧 · +45 XP, +30 🪙
+| Contenido | Detalle |
+|---|---|
+| Vocabulario | *overdue*, *it slipped my mind*, *waive* |
+| Pragmática B2 | Disculpa formal + promesa |
+| Listening (GB) | Multa condonada *provided* que devuelvas el libro el viernes |
+| Speaking | Agradecer y comprometerse (*by Friday*) |
+| Collocation | **meet** the deadline |
+| Speaking libre | Qué te gusta leer |
+
+### M8 · Under the Weather — Clínica · 🇺🇸 · +50 XP, +35 🪙
+| Contenido | Detalle |
+|---|---|
+| Idiom B2 | *feel under the weather* |
+| Speaking | Describir síntomas (*sore throat*, *coughing all night*) |
+| Listening (US) | Posología: jarabe *twice a day after meals* |
+| Función comunicativa | Pedir consejo con *Should I…?* |
+| Collocation | **take** medicine |
+| Speaking libre | Hábitos saludables |
+
+### M9 · The VIP Guest — Hotel · 🇬🇧 · +50 XP, +35 🪙
+| Contenido | Detalle |
+|---|---|
+| Vocabulario | *run through*, *flawless*, *lift* (🇬🇧) |
+| Registro formal | Saludo de hotel (*madam*, *Do you have a reservation with us?*) |
+| Listening (GB) | Desayuno de 7:00 a *half past ten*, habitación *overlooking the sea* |
+| Speaking | Gestionar una queja (*a quieter room right away*) |
+| Collocation | **make** a reservation |
+| Speaking libre | Describir el hotel perfecto |
+
+### M10 · Beach Patrol — Playa · 🇦🇺 · +90 XP, +70 🪙 (final)
+> Gran final: ayudas a la socorrista Chloe a vigilar la bahía.
+
+| Contenido | Detalle |
+|---|---|
+| Idiom B2 | *keep an eye on* |
+| Listening (AU) | Seguridad: *rip current* → nadar *parallel to the shore* |
+| Speaking | Advertir a un nadador (*swim between the flags*) |
+| Pragmática B2 | Consejo con tacto (*I'd avoid… apparently… on the way*) |
+| Collocation | **strong** current (vs. *heavy*) |
+| Speaking libre | Qué te gusta de la playa |
+
+**Total del contenido:** 10 misiones · 73 pasos · ~19 ejercicios de listening
+con texto oculto · 14+ de speaking · 20+ ítems de vocabulario B2 ·
+10 collocations embebidas + banco de 24 en el Gym.
 
 ---
 
@@ -252,7 +315,7 @@ Conversación (panel inferior estilo chat)
 Recompensa 🎉 (+XP, +monedas, nivel) → "Nueva misión desbloqueada"
    │
    ▼
-…repite hasta M5 → pantalla final "¡AVENTURA COMPLETADA!" 🏆
+…repite hasta M10 (Beach Patrol) → pantalla final "¡AVENTURA COMPLETADA!" 🏆
 ```
 
 Estados especiales:
@@ -308,8 +371,9 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 8. Cerrar un diálogo a mitad y volver a hablar con el NPC reanuda en el
    mismo paso (dentro de la misma sesión).
 9. En móvil: D-pad y botón 💬 visibles y funcionales.
-10. Tras completar M5 se muestra "¡AVENTURA COMPLETADA!" y Duo cambia su
-    frase ambiental.
+10. Tras completar M5 (Big Interview), RAJ muestra ⭐ en el mercado y se
+    abre el segundo arco (M6→M10) por los nuevos distritos.
+11. Tras completar M10 (Beach Patrol) se muestra "¡AVENTURA COMPLETADA!".
 
 ---
 
@@ -320,5 +384,5 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 - 🐢 Botón de audio lento en listening.
 - 🗓️ Racha diaria (días consecutivos) además de la racha por respuesta.
 - 🏆 Logros (ej. "Entendiste 10 audios australianos").
-- 🌍 Más distritos y acentos (Escocia, Sudáfrica, Irlanda).
+- 🌍 Más acentos (Escocia, Sudáfrica, Irlanda).
 - 🎙️ Feedback de pronunciación por fonema (si se integra un servicio externo).

@@ -9,28 +9,42 @@
    · speak-free → responder libremente con palabras clave 🎤
    ══════════════════════════════════════════════════════════════ */
 
-/* ─────────── MAPA (24 × 18) ───────────
+/* ─────────── MAPA (34 × 30) ───────────
    G césped · . plaza · # edificio · T árbol · W agua · F fuente
-   B banca · R calle · S acera                                     */
+   B banca · R calle · S acera · A arena (playa) · P muelle
+   Distritos: parque/café/mercado (norte) · cine/biblioteca (calle)
+              clínica/hotel (sur) · playa y muelle (costa)          */
 const MAP_ROWS = [
-  "TTGGGGGGTT....##########",
-  "TGGGGGGGGT....##cafe####",
-  "GGTGGGGGGG....##########",
-  "GGGGGWWGGG........d.....",
-  "GGGGWWWWGG..............",
-  "TGGGGWWGGGB.............",
-  "GGGGGGGGGG.......F......",
-  "TGGBGGGGGG..............",
-  "GGGGGGGGGG..........B...",
-  "....................T...",
-  "........................",
-  "SSSSSSSSSSSSSSSSSSSSSSSS",
-  "RRRRRRRRRRRRRRRRRRRRRRRR",
-  "RRRRRRRRRRRRRRRRRRRRRRRR",
-  "SSSSSSSSSSSSSSSSSSSSSSSS",
-  "..######......##########",
-  "..#stop#......##cinema##",
-  "..######......##########",
+  "TTGGGGGGTT....##########..########",
+  "TGGGGGGGGT....##cafe####..#market#",
+  "GGTGGGGGGG....##########..########",
+  "GGGGGWWGGG........d...........d...",
+  "GGGGWWWWGG........................",
+  "TGGGGWWGGGB...............B.....B.",
+  "GGGGGGGGGG.......F................",
+  "TGGBGGGGGG................T.....T.",
+  "GGGGGGGGGG..........B.............",
+  "....................T.............",
+  "..................................",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "..######......##########.#########",
+  "..#stop#......##cinema##.#library#",
+  "..######......##########.#########",
+  ".............................d....",
+  "..##########..##########..........",
+  "..##clinic##..##hotel###..........",
+  "..##########..##########..........",
+  "......d............d..............",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "AAAABAAAAAAAABAAAAAAAABAAAAAAAAAAA",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAPPAAAA",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWW",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWW",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
 ];
 
 /* ─────────── PERSONAJES ─────────── */
@@ -47,6 +61,16 @@ const NPCS = {
            color: '#ffc300', x: 4,  y: 14, role: 'Turista perdida' },
   duo:   { name: 'DUO',   accent: 'en-US', flag: '🦉', label: 'Tu guía',
            color: '#58cc02', x: 12, y: 8,  role: 'Guía de la aventura' },
+  raj:   { name: 'RAJ',   accent: 'en-IN', flag: '🇮🇳', label: 'Acento indio',
+           color: '#e63946', x: 30, y: 5,  role: 'Vendedor del mercado' },
+  maya:  { name: 'MAYA',  accent: 'en-GB', flag: '🇬🇧', label: 'Acento británico',
+           color: '#457b9d', x: 27, y: 18, role: 'Bibliotecaria' },
+  sam:   { name: 'SAM',   accent: 'en-US', flag: '🇺🇸', label: 'Acento americano',
+           color: '#06d6a0', x: 8,  y: 22, role: 'Doctora de la clínica' },
+  felix: { name: 'FELIX', accent: 'en-GB', flag: '🇬🇧', label: 'Acento británico',
+           color: '#9d4edd', x: 17, y: 22, role: 'Conserje del hotel' },
+  chloe: { name: 'CHLOE', accent: 'en-AU', flag: '🇦🇺', label: 'Acento australiano',
+           color: '#ef476f', x: 26, y: 25, role: 'Socorrista de la playa' },
 };
 
 /* ─────────── MISIONES ─────────── */
@@ -418,6 +442,351 @@ const QUESTS = [
         npcText: "CONGRATULATIONS! You understood four accents, spoke with confidence and got the job. You're officially B2 material! 🏆" },
     ],
   },
+
+  /* ════ 6 · DÍA DE MERCADO — Mercado (🇮🇳) ════ */
+  {
+    id: 'market-day',
+    npc: 'raj',
+    requires: 'big-interview',
+    title: 'Market Day',
+    titleEs: 'Día de mercado · Puesto de Raj',
+    xp: 45, coins: 30,
+    steps: [
+      { type: 'info',
+        npcText: "Welcome, welcome! The new tour guide must know the market! Today everything is a <v>bargain</v> — half price on all the fruit!" },
+
+      { type: 'vocab', word: 'bargain',
+        question: '¿Qué significa "bargain" en este contexto?',
+        options: [
+          { t: 'Una ganga / muy buen precio', ok: true },
+          { t: 'Una fruta exótica', ok: false },
+          { t: 'Un impuesto del mercado', ok: false },
+        ],
+        explain: 'Si todo está a mitad de precio, todo es una GANGA. "A real bargain" = una verdadera ganga.' },
+
+      { type: 'choice',
+        npcText: "So, what can I get you today, my friend?",
+        question: 'Pide con cantidades naturales (B2):',
+        options: [
+          { t: "Could I have half a kilo of mangoes and a couple of avocados, please?", ok: true },
+          { t: "Give me fruit much.", ok: false },
+          { t: "I want that the fruits yellow.", ok: false },
+        ],
+        explain: '"Half a kilo" = medio kilo · "a couple of" = un par de. Cantidades naturales B2.' },
+
+      { type: 'listen', accent: 'en-IN', speaker: 'raj',
+        audioText: "That comes to six fifty. But wait — if you take three mangoes instead of two, I will knock off fifty pence. What do you say?",
+        question: '🎧 ¿Qué te ofrece Raj?',
+        options: [
+          { t: 'Rebajarte 50 peniques si llevas 3 mangos', ok: true },
+          { t: 'Regalarte medio kilo de aguacates', ok: false },
+          { t: 'Subirte el precio a 6.50 por tardar', ok: false },
+        ],
+        explain: '"Knock off" = rebajar/descontar. "That comes to..." = eso suma... (total).' },
+
+      { type: 'speak',
+        prompt: 'Acepta la oferta como un local:',
+        say: "That sounds like a great deal. I'll take three, then.",
+        expected: [
+          "That sounds like a great deal I'll take three then",
+          "That sounds like a great deal I will take three then",
+          "Sounds like a great deal I'll take three",
+        ],
+        hint: '"Deal" = trato. "Then" al final = entonces/en ese caso.' },
+
+      { type: 'speak-free',
+        npcText: "You bargain like a local! Tell me, what fruit do you usually eat at home?",
+        prompt: '🎤 Cuéntale qué frutas comes normalmente:',
+        keywords: ['apple', 'banana', 'mango', 'orange', 'grapes', 'watermelon', 'pineapple',
+                   'strawberry', 'pear', 'peach', 'fruit', 'juice'],
+        needed: 1,
+        sample: '"I usually have a banana and some grapes for breakfast."' },
+
+      { type: 'colloc',
+        s: "Come on, Raj — could you ___ me a small discount?",
+        w: ['give', 'make', 'do'], ok: 'give',
+        explain: '"GIVE a discount" — los descuentos se dan con give: give someone a discount.' },
+
+      { type: 'info',
+        npcText: "Pleasure doing business with you! Come back on Friday — fresh spices arrive from Mumbai!" },
+    ],
+  },
+
+  /* ════ 7 · EL LIBRO ATRASADO — Biblioteca (🇬🇧) ════ */
+  {
+    id: 'overdue-book',
+    npc: 'maya',
+    requires: 'market-day',
+    title: 'The Overdue Book',
+    titleEs: 'El libro atrasado · Biblioteca',
+    xp: 45, coins: 30,
+    steps: [
+      { type: 'info',
+        npcText: "Ah, the new tour guide! I'm afraid there's a small problem: the guidebook you borrowed is three weeks <v>overdue</v>." },
+
+      { type: 'vocab', word: 'overdue',
+        question: '¿Qué significa "overdue"?',
+        options: [
+          { t: 'Atrasado / fuera de plazo', ok: true },
+          { t: 'Dañado por el uso', ok: false },
+          { t: 'Prestado a otra persona', ok: false },
+        ],
+        explain: 'Tres semanas pasada la fecha límite → el libro está ATRASADO. También: overdue payment.' },
+
+      { type: 'choice',
+        npcText: "Well? What do you have to say for yourself?",
+        question: 'Discúlpate con registro formal (B2):',
+        options: [
+          { t: "I'm terribly sorry — it completely slipped my mind. It won't happen again.", ok: true },
+          { t: "Oops. Whatever.", ok: false },
+          { t: "The book is boring so I forget it.", ok: false },
+        ],
+        explain: '"It slipped my mind" = se me pasó por completo. Disculpa formal + promesa.' },
+
+      { type: 'listen', accent: 'en-GB', speaker: 'maya',
+        audioText: "The fine is twenty pence per day. However, since it's your first offence, I'm willing to waive it — provided you return the book by Friday.",
+        question: '🎧 ¿Qué propone Maya?',
+        options: [
+          { t: 'Perdonarte la multa si devuelves el libro antes del viernes', ok: true },
+          { t: 'Cobrarte veinte libras de inmediato', ok: false },
+          { t: 'Prohibirte la entrada a la biblioteca', ok: false },
+        ],
+        explain: '"Waive" = perdonar (un cobro) · "provided (that)" = siempre y cuando. Puro B2.' },
+
+      { type: 'speak',
+        prompt: 'Agradécele y comprométete:',
+        say: "Thank you so much. I promise I'll return it by Friday.",
+        expected: [
+          "Thank you so much I promise I'll return it by Friday",
+          "Thank you so much I promise I will return it by Friday",
+          "Thanks I promise I'll return it by Friday",
+        ],
+        hint: '"By Friday" = a más tardar el viernes.' },
+
+      { type: 'speak-free',
+        npcText: "Splendid. By the way, what kind of books do you enjoy reading?",
+        prompt: '🎤 Cuéntale qué te gusta leer:',
+        keywords: ['novel', 'history', 'mystery', 'fantasy', 'poetry', 'biography', 'science',
+                   'adventure', 'romance', 'comics', 'books', 'read', 'reading'],
+        needed: 1,
+        sample: '"I mostly read mystery novels and a bit of history."' },
+
+      { type: 'colloc',
+        s: "Don't worry — this time I will definitely ___ the deadline.",
+        w: ['meet', 'catch', 'reach'], ok: 'meet',
+        explain: '"MEET a deadline" — los plazos se cumplen con meet: meet a deadline, meet expectations.' },
+
+      { type: 'info',
+        npcText: "Lovely. Remember: knowledge is the best souvenir. Do pop in whenever you like!" },
+    ],
+  },
+
+  /* ════ 8 · MALESTAR — Clínica (🇺🇸) ════ */
+  {
+    id: 'under-the-weather',
+    npc: 'sam',
+    requires: 'overdue-book',
+    title: 'Under the Weather',
+    titleEs: 'Malestar · Clínica',
+    xp: 50, coins: 35,
+    steps: [
+      { type: 'info',
+        npcText: "Hey there! You look a little pale. Are you feeling <v>under the weather</v>? Come in, take a seat." },
+
+      { type: 'vocab', word: 'under the weather',
+        question: '¿Qué significa "under the weather"?',
+        options: [
+          { t: 'Enfermo / indispuesto', ok: true },
+          { t: 'Mojado por la lluvia', ok: false },
+          { t: 'Preocupado por el pronóstico', ok: false },
+        ],
+        explain: 'Idiom clásico: "to feel under the weather" = sentirse mal/enfermo (nada que ver con la lluvia).' },
+
+      { type: 'speak',
+        prompt: 'Descríbele tus síntomas:',
+        say: "I have a sore throat and I've been coughing all night.",
+        expected: [
+          "I have a sore throat and I've been coughing all night",
+          "I have a sore throat and I have been coughing all night",
+          "I've got a sore throat and I've been coughing all night",
+        ],
+        hint: '"Sore throat" = dolor de garganta · "cough" = toser.' },
+
+      { type: 'listen', accent: 'en-US', speaker: 'sam',
+        audioText: "It's nothing serious — just a mild cold. Take this syrup twice a day after meals, and make sure you drink plenty of fluids.",
+        question: '🎧 ¿Cómo debes tomar el jarabe?',
+        options: [
+          { t: 'Dos veces al día, después de las comidas', ok: true },
+          { t: 'Tres veces al día, antes de dormir', ok: false },
+          { t: 'Solo si empeora la tos', ok: false },
+        ],
+        explain: '"Twice a day" = dos veces al día · "plenty of fluids" = muchos líquidos · "mild" = leve.' },
+
+      { type: 'choice',
+        npcText: "Any questions before you go?",
+        question: 'Pide consejo de forma natural (B2):',
+        options: [
+          { t: "Should I stay home from work, or is it okay to go out?", ok: true },
+          { t: "I will die?", ok: false },
+          { t: "Medicine eat how many?", ok: false },
+        ],
+        explain: '"Should I...?" es la forma natural de pedir consejo. "Stay home from work" = faltar al trabajo.' },
+
+      { type: 'speak-free',
+        npcText: "Rest for a couple of days and you'll be fine. Tell me — what do you usually do to stay healthy?",
+        prompt: '🎤 Cuéntale tus hábitos saludables:',
+        keywords: ['exercise', 'sleep', 'water', 'vegetables', 'fruit', 'walk', 'run', 'gym',
+                   'healthy', 'rest', 'vitamins', 'sport', 'swim'],
+        needed: 1,
+        sample: '"I try to exercise three times a week and sleep eight hours."' },
+
+      { type: 'colloc',
+        s: "And don't forget to ___ your medicine twice a day.",
+        w: ['take', 'drink', 'eat'], ok: 'take',
+        explain: '"TAKE medicine" — la medicina se toma con take, nunca drink/eat (aunque sea jarabe).' },
+
+      { type: 'info',
+        npcText: "You'll be as good as new in no time. Doctor's orders: soup, rest... and English practice!" },
+    ],
+  },
+
+  /* ════ 9 · EL HUÉSPED VIP — Hotel (🇬🇧) ════ */
+  {
+    id: 'vip-guest',
+    npc: 'felix',
+    requires: 'under-the-weather',
+    title: 'The VIP Guest',
+    titleEs: 'El huésped VIP · Hotel',
+    xp: 50, coins: 35,
+    steps: [
+      { type: 'info',
+        npcText: "Perfect timing! A VIP guest arrives in ten minutes and my English must be flawless. Could you help me <v>run through</v> the check-in?" },
+
+      { type: 'vocab', word: 'run through',
+        question: '¿Qué significa "run through" aquí?',
+        options: [
+          { t: 'Repasar / ensayar', ok: true },
+          { t: 'Correr por el pasillo', ok: false },
+          { t: 'Cancelar una reserva', ok: false },
+        ],
+        explain: '"Run through" = repasar algo rápidamente antes de hacerlo en serio. "Flawless" = impecable.' },
+
+      { type: 'choice',
+        question: 'La huésped llega. Elige el saludo más profesional:',
+        npcText: "Here she comes! You go first — greet her!",
+        options: [
+          { t: "Good afternoon, madam. Welcome to the Grand Hotel. Do you have a reservation with us?", ok: true },
+          { t: "Hello lady, you sleep here tonight?", ok: false },
+          { t: "Name. Now.", ok: false },
+        ],
+        explain: 'Registro formal de hotel: "madam/sir" + "Do you have a reservation with us?"' },
+
+      { type: 'listen', accent: 'en-GB', speaker: 'felix',
+        audioText: "Your room is on the fourth floor, overlooking the sea. Breakfast is served from seven to half past ten, and the lift is just around the corner.",
+        question: '🎧 ¿Qué se dice del desayuno?',
+        options: [
+          { t: 'Se sirve de 7:00 a 10:30', ok: true },
+          { t: 'Está incluido solo el primer día', ok: false },
+          { t: 'Se sirve en la habitación', ok: false },
+        ],
+        explain: '"Half past ten" = 10:30 · "overlooking the sea" = con vista al mar · "lift" 🇬🇧 = ascensor.' },
+
+      { type: 'speak',
+        prompt: 'La huésped se queja del ruido. Discúlpate y ofrece una solución:',
+        say: "I'm so sorry about the noise. We'll move you to a quieter room right away.",
+        expected: [
+          "I'm so sorry about the noise we'll move you to a quieter room right away",
+          "I am so sorry about the noise we will move you to a quieter room right away",
+          "Sorry about the noise we'll move you to a quieter room",
+        ],
+        hint: '"Quieter" = más tranquila · "right away" = de inmediato.' },
+
+      { type: 'colloc',
+        s: "Would you like me to ___ a reservation for dinner as well, madam?",
+        w: ['make', 'do', 'take'], ok: 'make',
+        explain: '"MAKE a reservation" — las reservas se hacen con make: make a reservation/booking.' },
+
+      { type: 'speak-free',
+        npcText: "You're a natural! One last thing — how would you describe the perfect hotel?",
+        prompt: '🎤 Describe tu hotel perfecto:',
+        keywords: ['clean', 'comfortable', 'quiet', 'breakfast', 'pool', 'view', 'service',
+                   'friendly', 'wifi', 'location', 'beach', 'cheap', 'big', 'bed'],
+        needed: 1,
+        sample: '"Clean rooms, friendly service and a great view of the sea."' },
+
+      { type: 'info',
+        npcText: "Marvellous! The guest was delighted. You've saved my job — take these coins with my eternal gratitude!" },
+    ],
+  },
+
+  /* ════ 10 · PATRULLA EN LA PLAYA — Costa (🇦🇺) ════ */
+  {
+    id: 'beach-patrol',
+    npc: 'chloe',
+    requires: 'vip-guest',
+    title: 'Beach Patrol',
+    titleEs: 'Patrulla en la playa · Bahía',
+    xp: 90, coins: 70,
+    steps: [
+      { type: 'info',
+        npcText: "G'day! The famous tour guide, right? I need backup — the waves are massive today and swimmers keep ignoring the flags. <v>Keep an eye on</v> the water with me, will you?" },
+
+      { type: 'vocab', word: 'keep an eye on',
+        question: '¿Qué significa "keep an eye on"?',
+        options: [
+          { t: 'Vigilar / estar pendiente de', ok: true },
+          { t: 'Nadar con los ojos abiertos', ok: false },
+          { t: 'Tomar fotos de algo', ok: false },
+        ],
+        explain: '"Keep an eye on something/someone" = vigilar, no perder de vista.' },
+
+      { type: 'listen', accent: 'en-AU', speaker: 'chloe',
+        audioText: "Listen carefully: always swim between the red and yellow flags. If you get caught in a rip current, don't panic and don't fight it — swim parallel to the shore until you're free.",
+        question: '🎧 ¿Qué debes hacer si te atrapa una corriente de resaca?',
+        options: [
+          { t: 'Nadar en paralelo a la orilla, sin luchar contra la corriente', ok: true },
+          { t: 'Nadar contra la corriente con todas tus fuerzas', ok: false },
+          { t: 'Nadar hacia el muelle y trepar por los postes', ok: false },
+        ],
+        explain: '"Rip current" = corriente de resaca · "parallel to the shore" = en paralelo a la orilla.' },
+
+      { type: 'speak',
+        prompt: 'Un nadador está fuera de la zona segura. ¡Adviértele!',
+        say: "Excuse me! Please swim between the flags — it's much safer.",
+        expected: [
+          "Excuse me please swim between the flags it's much safer",
+          "Excuse me please swim between the flags it is much safer",
+          "Please swim between the flags it's much safer",
+        ],
+        hint: '"Between the flags" = entre las banderas.' },
+
+      { type: 'choice',
+        npcText: "Nice work! Now a tourist is asking about tomorrow's weather. The forecast says storms.",
+        question: 'Adviértele con tacto (B2):',
+        options: [
+          { t: "I'd avoid swimming tomorrow — apparently there's a storm on the way.", ok: true },
+          { t: "Tomorrow you swim, you die.", ok: false },
+          { t: "Weather is bad maybe yes tomorrow.", ok: false },
+        ],
+        explain: '"Apparently" = por lo visto · "on the way" = en camino. Consejo suave con "I\'d avoid..."' },
+
+      { type: 'colloc',
+        s: "And careful out there — the ___ current near the pier is dangerous.",
+        w: ['strong', 'heavy', 'hard'], ok: 'strong',
+        explain: '"STRONG current" — las corrientes son strong (heavy es para rain/traffic, no para corrientes).' },
+
+      { type: 'speak-free',
+        npcText: "You're a legend! Last question, mate: what do you love most about the beach?",
+        prompt: '🎤 Cuéntale qué es lo que más te gusta de la playa:',
+        keywords: ['sea', 'sand', 'waves', 'sun', 'swim', 'surf', 'relax', 'ocean', 'water',
+                   'beach', 'sunset', 'walk', 'ice cream'],
+        needed: 1,
+        sample: '"I love swimming in the sea and watching the sunset."' },
+
+      { type: 'info',
+        npcText: "That's a wrap! Market, library, clinic, hotel and beach — you've helped the whole town. You're not just B2 material... you're part of English Town now! 🏆" },
+    ],
+  },
 ];
 
 /* ─────────── BANCO DE COLLOCATIONS (B2) ───────────
@@ -506,4 +875,9 @@ const IDLE_LINES = {
   oscar: "Evening! The film's about to start.",
   priya: "Excuse me... hello?",
   duo:   "Keep going — practice makes perfect!",
+  raj:   "Fresh mangoes! Best price in town, my friend!",
+  maya:  "Shhh... this is a library. But hello there!",
+  sam:   "An apple a day keeps the doctor away!",
+  felix: "Welcome! May I take your luggage?",
+  chloe: "Swim between the flags, mate!",
 };

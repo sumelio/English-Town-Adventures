@@ -31,7 +31,7 @@ function tileAt(tx, ty) {
 }
 function isSolid(tx, ty) {
   const ch = tileAt(tx, ty);
-  return !'GRS.d'.includes(ch); // sólidos: #, T, W, F, B, letreros y borde
+  return !'GRS.dAP'.includes(ch); // sólidos: #, T, W, F, B, letreros y borde
 }
 const isBuilding = ch => ch === '#' || (/[a-z]/.test(ch) && ch !== 'd');
 
@@ -144,6 +144,7 @@ const COLORS = {
   road: '#4a4a55', sidewalk: '#c9c9cf',
   building: '#8d6748', roof: '#e05252',
   water: '#4cc9f0', trunk: '#8a5a2b', leaves: '#3fa34d',
+  sandA: '#f6d78a', sandB: '#f1cf7b',
 };
 
 function drawTile(ch, tx, ty, sx, sy, t) {
@@ -163,7 +164,7 @@ function drawTile(ch, tx, ty, sx, sy, t) {
       break;
     case 'R':
       ctx.fillStyle = COLORS.road; ctx.fillRect(sx, sy, TILE, TILE);
-      if (ty === 12 && tx % 2 === 0) { // línea central discontinua
+      if (tileAt(tx, ty + 1) === 'R' && tileAt(tx, ty - 1) !== 'R' && tx % 2 === 0) { // línea central discontinua
         ctx.fillStyle = '#ffd23f'; ctx.fillRect(sx + 8, sy + TILE - 3, TILE - 16, 5);
       }
       break;
@@ -201,15 +202,39 @@ function drawTile(ch, tx, ty, sx, sy, t) {
       ctx.beginPath(); ctx.arc(sx + 24, sy + 24 - h - 7, 4, 0, 7); ctx.fill();
       break;
     }
-    case 'B':
-      ctx.fillStyle = tileAt(tx, ty - 1) === 'G' || tileAt(tx, ty + 1) === 'G'
-        ? (checker ? COLORS.grassA : COLORS.grassB)
-        : (checker ? COLORS.plazaA : COLORS.plazaB);
+    case 'B': {
+      const nUp = tileAt(tx, ty - 1), nDown = tileAt(tx, ty + 1);
+      ctx.fillStyle = nUp === 'A' || nDown === 'A'
+        ? (checker ? COLORS.sandA : COLORS.sandB)
+        : nUp === 'G' || nDown === 'G'
+          ? (checker ? COLORS.grassA : COLORS.grassB)
+          : (checker ? COLORS.plazaA : COLORS.plazaB);
       ctx.fillRect(sx, sy, TILE, TILE);
       ctx.fillStyle = '#2e7d32'; ctx.fillRect(sx + 4, sy + 14, TILE - 8, 12);
       ctx.fillStyle = '#256428';
       ctx.fillRect(sx + 6, sy + 26, 6, 12); ctx.fillRect(sx + TILE - 12, sy + 26, 6, 12);
       break;
+    }
+    case 'A': // arena de playa
+      ctx.fillStyle = checker ? COLORS.sandA : COLORS.sandB;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.fillRect(sx + ((tx * 13 + ty * 7) % 34) + 4, sy + ((tx * 5 + ty * 11) % 34) + 4, 3, 3);
+      ctx.fillStyle = 'rgba(160,120,60,.25)';
+      ctx.fillRect(sx + ((tx * 17 + ty * 3) % 34) + 6, sy + ((tx * 9 + ty * 5) % 34) + 8, 3, 3);
+      break;
+    case 'P': { // muelle de madera sobre el agua
+      ctx.fillStyle = COLORS.water; ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#b07d4b'; ctx.fillRect(sx + 2, sy, TILE - 4, TILE);
+      ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = 2;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(sx + 2, sy + i * 12); ctx.lineTo(sx + TILE - 2, sy + i * 12);
+        ctx.stroke();
+      }
+      ctx.lineWidth = 1;
+      break;
+    }
     case '#':
       ctx.fillStyle = COLORS.building; ctx.fillRect(sx, sy, TILE, TILE);
       ctx.strokeStyle = 'rgba(0,0,0,.15)'; ctx.strokeRect(sx + .5, sy + .5, TILE, TILE);
