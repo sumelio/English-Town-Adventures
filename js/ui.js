@@ -9,7 +9,7 @@ const State = {
   xp: 0, coins: 0, streak: 0, hearts: 5, gems: 0,
   done: {},          // misiones completadas
   badges: {},        // logros conseguidos
-  chestsOpened: 0, huntsDone: 0, gymCount: 0,
+  chestsOpened: 0, huntsDone: 0, gymCount: 0, quizCount: 0,
   load() {
     try {
       const s = JSON.parse(localStorage.getItem('eta-save') || '{}');
@@ -23,6 +23,7 @@ const State = {
       hearts: this.hearts, gems: this.gems, done: this.done,
       badges: this.badges, chestsOpened: this.chestsOpened,
       huntsDone: this.huntsDone, gymCount: this.gymCount,
+      quizCount: this.quizCount,
     }));
   },
   get level() { return Math.floor(this.xp / 100) + 1; },
@@ -119,6 +120,7 @@ function checkBadges() {
   if (s.chestsOpened >= 3) awardBadge('treasure-3');
   if (s.gems >= 1) awardBadge('first-gem');
   if (s.gymCount >= 3) awardBadge('gym-3');
+  if (s.quizCount >= 3) awardBadge('quiz-3');
   if (s.level >= 5) awardBadge('level-5');
   if (s.coins >= 200) awardBadge('rich-200');
   if (QUESTS.filter(q => !q.repeatable).every(q => s.done[q.id])) awardBadge('legend');
@@ -183,6 +185,7 @@ const Dialog = {
 
   start(quest) {
     this.quest = quest; this.open = true;
+    this.fails = 0;   // fallos de la sesión (para la ronda perfecta del Quiz Show)
     this.stepIndex = this.progress[quest.id] || 0;
     $('dialog-overlay').classList.remove('hidden');
     $('quest-banner').classList.remove('hidden');
@@ -246,7 +249,13 @@ const Dialog = {
     else this.renderStep();
   },
 
-  onCorrect(explain) {
+  /* Acierto: muestra la explicación y espera a que el jugador pulse
+     CONTINUAR ▶ (sin auto-avance: hay tiempo de sobra para leer y
+     el audio nunca se corta a mitad).
+     - explain: texto explicativo del paso.
+     - answer:  respuesta correcta a destacar (si se pasa, la explicación
+       se muestra como bloque "💡 ¿Por qué es la respuesta correcta?"). */
+  onCorrect(explain, answer) {
     State.streak++;
     const bonus = State.streak >= 3 ? 2 : 0;
     gainXP(5 + bonus);
@@ -264,20 +273,33 @@ const Dialog = {
       Sfx.coin();
     }
     updateHUD('hud-streak');
-    this.feedback(true,
-      (State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!') + surprise,
-      explain);
+
+    let html = '✅ ' +
+      (State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!') +
+      surprise;
+    if (answer !== undefined) {
+      html += `<div class="fb-answer">✔ Respuesta correcta: <b>${answer}</b></div>`;
+      if (explain) {
+        html += `<div class="fb-why"><span class="fb-why-title">💡 ¿Por qué es la respuesta correcta?</span>${explain}</div>`;
+      }
+    } else if (explain) {
+      html += `<span class="fb-sub">${explain}</span>`;
+    }
+    html += `<button class="btn btn-green fb-continue" id="btn-continue-fb">CONTINUAR ▶</button>`;
+
+    const fb = $('dialog-feedback');
+    fb.className = 'ok';
+    fb.innerHTML = html;
+    fb.classList.remove('hidden');
+    Sfx.ok();
     checkBadges();
-    // Avanza tras un mínimo de lectura Y cuando el audio en curso termine
-    // (así nunca se corta un mensaje hablado a mitad).
+
     const q = this.quest, idx = this.stepIndex;
-    setTimeout(() => {
-      const safety = new Promise(r => setTimeout(r, 12000)); // por si el TTS se cuelga
-      Promise.race([Speech.wait(), safety]).then(() => {
-        if (!this.open || this.quest !== q || this.stepIndex !== idx) return;
-        setTimeout(() => this.next(), 350);
-      });
-    }, surprise ? 2000 : 1600);
+    $('btn-continue-fb').onclick = () => {
+      if (!this.open || this.quest !== q || this.stepIndex !== idx) return;
+      Sfx.pop();
+      this.next();
+    };
   },
 
   /* ─────────── Render por tipo de paso ─────────── */
@@ -307,7 +329,7 @@ const Dialog = {
 
       case 'choice': {
         if (step.npcText) this.setNpcLine(step);
-        this.renderOptions(area, step, '💬 ELIGE TU RESPUESTA', step.question);
+        this.renderOptions(area, step, step.label || '💬 ELIGE TU RESPUESTA', step.question);
         break;
       }
 
@@ -385,7 +407,7 @@ const Dialog = {
           b.classList.add('correct');
           gap.textContent = step.ok; gap.classList.add('filled');
           Speech.speak(step.s.replace('___', step.ok), this.lastAccent);
-          this.onCorrect(step.explain);
+          this.onCorrect(step.explain, step.s.replace('___', step.ok));
         } else {
           b.classList.add('wrong'); b.disabled = true;
           this.feedback(false, 'Esa combinación no suena natural en inglés… pierdes un ❤️.');
@@ -415,9 +437,10 @@ const Dialog = {
           [...area.querySelectorAll('.option-btn')].forEach(x => x.disabled = true);
           b.classList.add('correct');
           if (onReveal) onReveal();
-          this.onCorrect(step.explain);
+          this.onCorrect(step.explain, opt.t);
         } else {
           b.classList.add('wrong'); b.disabled = true;
+          this.fails++;
           this.feedback(false, 'No exactamente… pierdes un ❤️. ¡Inténtalo de nuevo!');
           if (!loseHeart()) this.close();
         }
@@ -565,7 +588,14 @@ const Dialog = {
       State.coins += c;
       loot = `<br>🎲 <b>¡Botín extra!</b> +${c} 🪙`;
     }
-    if (q.repeatable) State.gymCount++;
+    if (q.id === 'colloc-gym') State.gymCount++;
+    if (q.id === 'quiz-show') State.quizCount++;
+    // Ronda perfecta del Quiz Show (0 fallos): gema extra 💎
+    let perfect = '';
+    if (q.id === 'quiz-show' && this.fails === 0) {
+      State.gems++; updateHUD('hud-gems');
+      perfect = '<br>🌟 <b>¡RONDA PERFECTA!</b> +1 💎';
+    }
     gainXP(q.xp);
     updateHUD('hud-coins');
     Sfx.fanfare();
@@ -574,11 +604,16 @@ const Dialog = {
     checkBadges();
 
     if (q.repeatable) {
-      this.gymQuest = null;   // la próxima sesión trae collocations nuevas
+      // La próxima sesión trae contenido nuevo
+      if (q.id === 'colloc-gym') this.gymQuest = null;
+      if (q.id === 'quiz-show') this.quizQuest = null;
       $('reward-title').textContent = `${q.title} — Well done!`;
       $('reward-detail').innerHTML =
         `+${q.xp} XP &nbsp;·&nbsp; +${q.coins} 🪙 &nbsp;·&nbsp; Nivel ${State.level}` +
-        '<br><br>💪 Puedes volver a entrenar cuando quieras (💪 o hablando con Duo).';
+        perfect + '<br><br>' +
+        (q.id === 'quiz-show'
+          ? '📺 Las preguntas cambian en cada ronda — vuelve cuando quieras (📺 o hablando con Amara).'
+          : '💪 Puedes volver a entrenar cuando quieras (💪 o hablando con Duo).');
       $('reward-overlay').classList.remove('hidden');
       return;
     }
@@ -619,6 +654,37 @@ const Dialog = {
     if (!this.gymQuest || !this.progress['colloc-gym']) this.gymQuest = this.buildGymQuest();
     this.start(this.gymQuest);
   },
+
+  /* ══════════ GRAMMAR QUIZ SHOW 📺 (repetible, presenta AMARA) ══════════ */
+  quizQuest: null,
+
+  buildQuizQuest() {
+    const pick = [...QUIZ_BANK].sort(() => Math.random() - .5).slice(0, 8);
+    return {
+      id: 'quiz-show', npc: 'amara', repeatable: true,
+      title: 'Grammar Quiz Show 📺', titleEs: 'Concurso de gramática',
+      xp: 25, coins: 20,
+      steps: [
+        {
+          type: 'info',
+          npcText: "Welcome to the Grammar Quiz Show! Eight questions, one champion — you? Answer them all to win the prize. And if you get a <v>perfect round</v>… there is a very special reward!",
+          translationHint: '📺 8 preguntas al azar del examen B2 (collocations, comparativos, reported speech, modales, artículos, phrasal verbs…). Premio: <b>+25 XP y +20 🪙</b>. Ronda perfecta (sin fallos): <b>+1 💎</b>. ¡Concursa las veces que quieras!',
+        },
+        ...pick.map((c, i) => ({
+          type: 'choice',
+          label: `📺 QUIZ SHOW — Pregunta ${i + 1}/8`,
+          question: c.q, options: c.options, explain: c.explain,
+        })),
+      ],
+    };
+  },
+
+  startQuiz() {
+    if (this.open) return;
+    // Reusar la sesión si quedó a medias (mismas 8 preguntas)
+    if (!this.quizQuest || !this.progress['quiz-show']) this.quizQuest = this.buildQuizQuest();
+    this.start(this.quizQuest);
+  },
 };
 
 /* ─────────── Eventos globales de UI ─────────── */
@@ -626,7 +692,12 @@ $('btn-replay').onclick = () => Dialog.speakLine();
 $('btn-close-dialog').onclick = () => Dialog.close();
 $('btn-quests').onclick = () => { renderQuestLog(); $('quest-log').classList.remove('hidden'); };
 $('btn-gym').onclick = () => { Sfx.pop(); Dialog.startGym(); };
+$('btn-quiz').onclick = () => { Sfx.pop(); Dialog.startQuiz(); };
 $('btn-close-quests').onclick = () => $('quest-log').classList.add('hidden');
+// ❓ Cómo jugar (accesible desde la portada y desde el HUD)
+$('btn-help').onclick = () => { Sfx.pop(); $('help-overlay').classList.remove('hidden'); };
+$('btn-help-start').onclick = () => $('help-overlay').classList.remove('hidden');
+$('btn-close-help').onclick = () => { Sfx.pop(); $('help-overlay').classList.add('hidden'); };
 $('btn-reward-ok').onclick = () => { $('reward-overlay').classList.add('hidden'); Sfx.coin(); };
 $('btn-refill').onclick = () => {
   State.hearts = 5; State.save(); updateHUD('hud-hearts');

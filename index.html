@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>English Town Adventures — RPG para aprender inglés B2</title>
-<link rel="stylesheet" href="css/style.css?v=6">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -22,6 +22,7 @@
       <span title="Priya — acento indio">🇮🇳</span>
     </div>
     <button id="btn-start" class="btn btn-green btn-big">▶ &nbsp;JUGAR</button>
+    <button id="btn-help-start" class="btn btn-blue" style="margin-top:10px">❓ Cómo jugar</button>
     <button id="btn-settings-start" class="btn btn-gray" style="margin-top:10px">⚙️ Voz IA (API)</button>
     <p class="mic-note" id="mic-support-note">Se recomienda Chrome para usar el micrófono 🎤</p>
   </div>
@@ -39,7 +40,9 @@
     <div class="hud-item" title="Gemas"><span class="hud-icon">💎</span><span id="hud-gems">0</span></div>
     <div class="hud-item hearts" title="Vidas"><span class="hud-icon">❤️</span><span id="hud-hearts">5</span></div>
     <button id="btn-gym" class="hud-btn" title="Collocation Gym — práctica rápida">💪</button>
+    <button id="btn-quiz" class="hud-btn" title="Grammar Quiz Show — 8 preguntas B2">📺</button>
     <button id="btn-quests" class="hud-btn" title="Misiones">📜</button>
+    <button id="btn-help" class="hud-btn" title="Cómo jugar — reglas del juego">❓</button>
     <button id="btn-settings" class="hud-btn" title="Configuración de voz IA">⚙️</button>
   </div>
 
@@ -114,6 +117,111 @@
   </div>
 </div>
 
+<!-- ══════ CÓMO JUGAR (reglas del juego) ══════ -->
+<div id="help-overlay" class="hidden">
+  <div class="ql-card help-card">
+    <h2>❓ Cómo jugar</h2>
+
+    <div class="help-sec">
+      <h3>🎯 El juego</h3>
+      <p>Eres el nuevo habitante de un pueblo donde <b>todo el mundo habla
+      inglés</b>. Explora el mapa, habla con los vecinos y completa misiones
+      escuchando 🎧 y hablando 🎤 en inglés nivel B2, con 4 acentos:
+      🇺🇸 americano, 🇬🇧 británico, 🇦🇺 australiano y 🇮🇳 indio.</p>
+    </div>
+
+    <div class="help-sec">
+      <h3>🕹️ Controles</h3>
+      <ul>
+        <li><b>Moverte:</b> WASD / flechas (en móvil, la cruceta táctil).</li>
+        <li><b>Hablar / interactuar:</b> <b>E</b> o el botón 💬 cuando estés
+        cerca de un personaje u objeto.</li>
+        <li><b>🔊</b> repite el audio del personaje las veces que quieras.</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>📜 Misiones</h3>
+      <ul>
+        <li>Hay <b>12 misiones encadenadas</b>: completa una para desbloquear
+        la siguiente. El NPC con misión disponible lleva una <b>⭐</b>;
+        las bloqueadas aparecen 🔒 en el libro 📜.</li>
+        <li>Cada misión mezcla conversación, vocabulario, escucha, habla,
+        collocations y <b>búsquedas de objetos 🔍</b> por el mapa.</li>
+        <li>Si cierras una conversación a mitad, al volver a hablar con el
+        NPC <b>continúas donde ibas</b>.</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>❤️ Vidas</h3>
+      <ul>
+        <li>Tienes <b>5 corazones</b> como máximo. Fallar una respuesta
+        (o pasar del micrófono al teclado) cuesta <b>1 ❤️</b>.</li>
+        <li>Con <b>0 ❤️</b> la conversación se cierra… pero no pasa nada
+        grave: pulsa <b>RECARGAR</b> y vuelves con los 5 ❤️.</li>
+        <li>También puedes <b>ganar corazones</b> en los cofres 🎁 que
+        aparecen por el mapa.</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>⚡ XP, niveles y rangos</h3>
+      <ul>
+        <li>Cada acierto da <b>+5 XP</b> (+2 extra con racha 🔥 ≥ 3) y las
+        misiones dan mucho más.</li>
+        <li>Cada <b>100 XP subes de nivel</b>: banner dorado, nuevo rango 🏅
+        (de <i>Newcomer</i> a <i>Legend</i>), <b>nivel×10 🪙</b> y
+        <b>+1 💎 cada 3 niveles</b>.</li>
+        <li>La racha 🔥 crece con cada acierto y <b>se reinicia al fallar</b>.</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>🪙 Monedas, 💎 gemas y 🎁 cofres</h3>
+      <ul>
+        <li><b>Monedas 🪙:</b> por misiones, bonus sorpresa 🎲 y niveles.</li>
+        <li><b>Gemas 💎:</b> el tesoro raro — misiones especiales, gema
+        sorpresa (¡3% por acierto!), cofres con jackpot, cada 3 niveles y
+        la ronda perfecta del Quiz Show 📺.</li>
+        <li><b>Cofres 🎁:</b> aparecen cada cierto tiempo por el mapa; ábrelos
+        con E/💬 para un botín aleatorio (🪙, XP, 💎 o ❤️).</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>💪📺 Práctica infinita</h3>
+      <ul>
+        <li><b>Collocation Gym 💪</b> (botón 💪 o hablando con Duo):
+        5 combinaciones naturales de palabras — +15 XP y +10 🪙 cada vez.</li>
+        <li><b>Grammar Quiz Show 📺</b> (botón 📺 o hablando con Amara):
+        8 preguntas B2 al azar — +25 XP y +20 🪙; ronda perfecta = <b>+1 💎</b>.</li>
+      </ul>
+    </div>
+
+    <div class="help-sec">
+      <h3>🏆 Logros y progreso</h3>
+      <p>En el libro 📜 verás tus <b>insignias</b> (las bloqueadas salen como
+      🔒 "???" — ¡descúbrelas jugando!). Tu progreso (XP, monedas, misiones,
+      logros) <b>se guarda solo</b> en este dispositivo.</p>
+    </div>
+
+    <div class="help-sec">
+      <h3>💡 Consejos</h3>
+      <ul>
+        <li>En los ejercicios de escucha 🎧 el texto está oculto: usa 🔊
+        para repetir el audio tantas veces como necesites.</li>
+        <li>Al hablar 🎤, di la frase con calma; se aceptan contracciones
+        (<i>I'm, don't…</i>). Si el micro falla 2 veces, podrás escribir.</li>
+        <li>Tras cada acierto, lee el bloque <b>💡 ¿Por qué es la respuesta
+        correcta?</b> — ahí está el oro del aprendizaje.</li>
+      </ul>
+    </div>
+
+    <button id="btn-close-help" class="btn btn-green">¡Entendido!</button>
+  </div>
+</div>
+
 <!-- ══════ CONFIGURACIÓN DE VOZ IA ══════ -->
 <div id="settings-overlay" class="hidden">
   <div class="ql-card settings-card">
@@ -170,10 +278,10 @@
   </div>
 </div>
 
-<script src="js/aivoice.js?v=6"></script>
-<script src="js/speech.js?v=6"></script>
-<script src="js/data.js?v=6"></script>
-<script src="js/ui.js?v=6"></script>
-<script src="js/game.js?v=6"></script>
+<script src="js/aivoice.js?v=9"></script>
+<script src="js/speech.js?v=9"></script>
+<script src="js/data.js?v=9"></script>
+<script src="js/ui.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body>
 </html>

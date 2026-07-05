@@ -35,6 +35,10 @@ No hay bundler ni build: se sirve estático con cualquier servidor HTTP
 ```
 mario_3d/
 ├── index.html               # Vistas y overlays (una sola página)
+│                            #   incluye #help-overlay "❓ Cómo jugar":
+│                            #   guía de reglas estática (9 .help-sec) abierta
+│                            #   desde #btn-help-start (portada) o #btn-help
+│                            #   (HUD) y cerrada con #btn-close-help (ui.js)
 ├── css/style.css            # Tema visual estilo Duolingo
 ├── js/
 │   ├── aivoice.js           # Voz IA por API (OpenAI/Google/ElevenLabs) + panel ⚙️
@@ -248,8 +252,36 @@ Se consume desde dos lugares:
   `State.rank` = `RANKS[min(level−1, 9)]`.
 - **`CHEST_SPOTS`** (14): coordenadas transitables donde pueden aparecer los
   cofres misteriosos 🎁 (consumidas por `Chests`, game.js).
-- **`BADGES`** (10): logros `{id, emoji, name, desc}` — misiones, rachas,
-  búsquedas, cofres, gemas, gym, nivel, monedas y final de historia.
+- **`BADGES`** (11): logros `{id, emoji, name, desc}` — misiones, rachas,
+  búsquedas, cofres, gemas, gym, quiz, nivel, monedas y final de historia.
+
+### 3.z Banco del Grammar Quiz Show (`QUIZ_BANK` — data.js)
+
+Array de **32 preguntas B2** (procedentes del cuestionario de referencia
+`inputs/English_Quiz_Reference.docx`): collocations, comparativos, reported
+speech, modales (must/need/had to/shall), artículos, phrasal verbs, relativos,
+presente continuo vs. simple y tag questions.
+
+Contrato por ítem: `{ q, options: [{t, ok?}×3], explain }` — mismo esquema de
+opciones que un paso `choice` (exactamente una `ok: true`); los distractores
+son errores típicos del hispanohablante (*cooker*, *assist*, *must to*,
+*more easier*, *a complain*…) y `explain` está en español.
+
+Se consume desde `Dialog.buildQuizQuest()` (ui.js): misión sintética
+`{ id: 'quiz-show', npc: 'amara', repeatable: true, xp: 25, coins: 20 }` con
+1 paso `info` + **8 preguntas aleatorias** del banco convertidas a pasos
+`choice` con `label` de progreso (`📺 QUIZ SHOW — Pregunta n/8`). Se lanza con
+`Dialog.startQuiz()` desde:
+- el botón **📺** del HUD (`btn-quiz`), o
+- hablando con **Amara** cuando no tiene misión pendiente (game.js `tryInteract`).
+
+**Ronda perfecta**: `Dialog.start` reinicia `this.fails = 0` y cada opción
+errónea lo incrementa (`renderOptions`); si al llegar a `completeQuest`
+`fails === 0`, se otorga **+1 💎** ("🌟 ¡RONDA PERFECTA!"). `State.quizCount`
+cuenta rondas completadas y alimenta el logro `quiz-3` (🧠 Cerebrito).
+Como en el gym, la sesión a medias se reutiliza (`Dialog.quizQuest` +
+`Dialog.progress['quiz-show']`) y al completarla se regenera con preguntas
+nuevas.
 
 ---
 
@@ -259,7 +291,7 @@ Se consume desde dos lugares:
 
 ```js
 { xp, coins, streak, hearts, gems, done: {questId: true},
-  badges: {badgeId: true}, chestsOpened, huntsDone, gymCount }
+  badges: {badgeId: true}, chestsOpened, huntsDone, gymCount, quizCount }
 ```
 - Persistencia en `localStorage` bajo la clave **`eta-save`**
   (auto-guardado en cada `updateHUD`).
@@ -294,6 +326,7 @@ tras el primer gesto del usuario (requisito de autoplay de los navegadores).
 | 🏅 Subida de nivel: banner con **rango** (`RANKS`), +nivel×10 🪙 y +1 💎 cada 3 niveles | `onLevelUp` (ui.js) |
 | 🏆 Logros/insignias con toast dorado; grid en el libro de misiones | `awardBadge` / `checkBadges` / `renderQuestLog` |
 | 💎 Gemas: moneda rara (misiones finales, cofres, sorpresas, hitos de nivel) | `State.gems` + `#hud-gems` |
+| 📺 Ronda perfecta del Quiz Show (0 fallos) → +1 💎 | `Dialog.fails` + `completeQuest` |
 
 ### 4.4 `Dialog` — máquina de estados de conversación (ui.js:107)
 
@@ -308,12 +341,17 @@ start(quest) ──► renderStep() ──► [interacción del usuario]
 - `progress` (en memoria) guarda el índice de paso por misión: si el jugador
   cierra la conversación, **reanuda donde iba** al volver a hablar con el NPC.
   Se borra al completar (`completeQuest`).
-- **Avance sin cortar el audio**: `onCorrect` no avanza con un timer fijo;
-  tras el mínimo de lectura (1,6 s / 2 s con sorpresa) espera a
-  `Speech.wait()` — promesa del audio TTS en curso — antes de `next()`
-  (+350 ms de respiro, con *safety timeout* de 12 s por si el TTS se
-  cuelga, y guard de quest/paso/diálogo abierto por si el jugador cerró).
-  Así ningún mensaje hablado se corta al pasar al siguiente paso.
+- **Avance manual con CONTINUAR ▶**: `onCorrect` ya **no auto-avanza**
+  (ni con timer ni con `Speech.wait()`): renderiza en `#dialog-feedback`
+  la respuesta correcta destacada (`.fb-answer`), un bloque
+  «💡 ¿Por qué es la respuesta correcta?» (`.fb-why`, solo cuando el paso
+  tiene `explain` y se pasó `answer`) y un botón **CONTINUAR ▶**
+  (`#btn-continue-fb`, `.fb-continue`). El jugador lee a su ritmo y el
+  audio nunca se corta. El click lleva guard de quest/paso/diálogo
+  abierto. Firma: `onCorrect(explain, answer?)` — `renderOptions` pasa
+  `opt.t` y `renderColloc` la frase completa; speaking no pasa `answer`
+  (feedback simple `.fb-sub`). `Speech.wait()` queda disponible en
+  speech.js aunque sin uso actual.
 - `setNpcLine` (ui.js:133) fija badge/acento del hablante, renderiza el texto
   (u oculta para `listen`) y dispara el TTS automáticamente. `lastText` /
   `lastAccent` alimentan el botón 🔊 *replay*.

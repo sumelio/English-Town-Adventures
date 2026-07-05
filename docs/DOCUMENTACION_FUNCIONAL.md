@@ -87,7 +87,16 @@ El juego transcurre en **English Town**, un pueblo con:
 | Configurar voz IA | ⚙️ (inicio o HUD) | Ídem |
 | Hablar (speaking) | Botón 🎤 (requiere permiso de micrófono) | Ídem |
 | Ver misiones | Botón 📜 del HUD | Ídem |
+| Cómo jugar (reglas) | ❓ ("Cómo jugar" en inicio, o ❓ del HUD) | Ídem |
 | Salir de conversación | ✕ (se guarda el paso; se reanuda al volver) | Ídem |
+
+### 3.1 ❓ Pantalla "Cómo jugar"
+Guía de reglas **dentro del juego**, accesible desde la portada (botón
+"❓ Cómo jugar") y desde el HUD (❓). Explica en 9 secciones: el objetivo
+del juego, los controles, cómo funcionan las misiones (⭐/🔒, reanudación),
+las **vidas** (cómo se pierden y cómo se recuperan: RECARGAR y cofres 🎁),
+XP/niveles/rangos y racha, monedas/gemas/cofres, los modos repetibles
+(Gym 💪 y Quiz Show 📺), logros/persistencia y consejos de estudio.
 
 ---
 
@@ -104,6 +113,12 @@ Sobre la frase anterior, se pregunta el significado de la palabra subrayada
 con 3 opciones. **La respuesta se deduce de las pistas del contexto**
 (ej.: si el mapa está cubierto de lodo y no ven los nombres, *make out* =
 distinguir). Tras responder se muestra una explicación breve.
+
+**Feedback al acertar (todos los ejercicios de opciones):** el panel verde
+muestra la **respuesta correcta destacada** y el bloque
+«💡 ¿Por qué es la respuesta correcta?» con la explicación gramatical.
+**No hay auto-avance**: el jugador lee con calma (y escucha el audio
+completo) y pulsa **CONTINUAR ▶** cuando esté listo.
 
 ### 4.3 💬 Elección de respuesta (`choice`)
 El jugador elige **la respuesta más natural y correcta en registro B2**
@@ -166,6 +181,22 @@ libros perdidos…). Al aceptar:
 Hay **6 búsquedas** repartidas en M1, M6, M7, M10, M11 y M12: obligan a
 explorar el mundo y rompen el ritmo de "solo conversación".
 
+### 4.9 📺 Grammar Quiz Show (repetible)
+Concurso de gramática presentado por **Amara** (la profesora de la escuela):
+**8 preguntas al azar** de un banco de **32** extraídas del examen de
+referencia B2 (collocations, comparativos, reported speech, modales,
+artículos, phrasal verbs, relativos, question tags…). Cada pregunta es de
+opción múltiple con distractores basados en errores típicos del
+hispanohablante (*cooker* vs *chef*, *assist* vs *attend*, *must to*…) y
+explicación en español al acertar.
+
+- **Acceso:** botón **📺** del HUD o hablando con **Amara** cuando no tiene
+  misión que darte.
+- **Premio:** **+25 XP y +20 🪙** por ronda, jugable sin límite.
+- **Ronda perfecta** (0 fallos): **+1 💎** extra.
+- **Logro:** 🧠 *Cerebrito* al completar 3 rondas.
+- Las preguntas **cambian en cada ronda** (selección aleatoria del banco).
+
 ---
 
 ## 5. Reglas de juego (economía)
@@ -189,6 +220,7 @@ explorar el mundo y rompen el ritmo de "solo conversación".
 | Recoger una pista 🔍 en el mundo | +2 |
 | Completar misión | +30 a +120 según misión (crecen con la historia) |
 | Collocation Gym 💪 (repetible) | +15 (+10 🪙) por sesión de 5 collocations |
+| Grammar Quiz Show 📺 (repetible) | +25 (+20 🪙) por ronda de 8 preguntas; **+1 💎 si es perfecta** |
 | Cofre misterioso 🎁 (a veces) | +10 + nivel×2 |
 
 **Nivel** = 1 + (XP ÷ 100). Se muestra en el HUD. Al subir de nivel:
@@ -208,7 +240,8 @@ bonus sorpresa. Reservadas para futuras tiendas de personalización (v2).
 
 ### Gemas 💎
 Moneda **rara**: misiones avanzadas (`M9–M12`), cofres (12%), gema sorpresa
-al acertar (3%), jackpot y cada 3 niveles. Visibles en el HUD.
+al acertar (3%), jackpot, cada 3 niveles y **ronda perfecta del Quiz Show 📺**.
+Visibles en el HUD.
 
 ### Recompensas sorpresa 🎲 (refuerzo variable)
 Nunca sabes cuándo caerá algo extra:
@@ -228,16 +261,16 @@ en el mapa, el banner muestra el progreso (n/total) y cada pista da +2 XP.
 Al encontrarlas todas, vuelves con el NPC y la conversación continúa sola.
 
 ### Logros 🏆
-10 insignias visibles en el libro de misiones 📜 (bloqueadas = 🔒 "???"):
+11 insignias visibles en el libro de misiones 📜 (bloqueadas = 🔒 "???"):
 Primeros pasos, En racha (racha 5), Imparable (racha 10), Detective
 (1 búsqueda), Cazatesoros (3 cofres), Brilla brilla (1 💎), Músculo verbal
-(3 sesiones de gym), Local de honor (nivel 5), Bolsillos llenos (200 🪙) y
-Leyenda del pueblo (historia completa). Cada logro dispara un toast dorado
-con fanfarria.
+(3 sesiones de gym), Cerebrito 🧠 (3 rondas del Quiz Show), Local de honor
+(nivel 5), Bolsillos llenos (200 🪙) y Leyenda del pueblo (historia
+completa). Cada logro dispara un toast dorado con fanfarria.
 
 ### Persistencia
 XP, monedas, gemas, corazones, racha, logros, contadores (cofres, búsquedas,
-gym) y misiones completadas se guardan automáticamente en el dispositivo.
+gym, quiz) y misiones completadas se guardan automáticamente en el dispositivo.
 El paso exacto de una misión en curso se conserva durante la sesión (si
 cierras el diálogo, se reanuda donde ibas).
 
@@ -475,6 +508,15 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 14. Los logros 🏆 se desbloquean al cumplir su condición y se ven en 📜
     (los bloqueados aparecen como 🔒 "???").
 15. Tras completar M12 (Harvest Festival) se muestra "¡AVENTURA COMPLETADA!".
+16. El botón 📺 (o hablar con Amara sin misión pendiente) abre el Grammar
+    Quiz Show con 8 preguntas distintas en cada ronda; una ronda sin fallos
+    otorga +1 💎 y el mensaje "🌟 ¡RONDA PERFECTA!".
+17. Al acertar un ejercicio de opciones, el feedback muestra la respuesta
+    correcta, el bloque "💡 ¿Por qué es la respuesta correcta?" y el botón
+    CONTINUAR ▶; el paso NO avanza solo — solo al pulsar el botón.
+18. "❓ Cómo jugar" (portada) y ❓ (HUD) abren la guía de reglas con sus
+    9 secciones (objetivo, controles, misiones, vidas, XP, economía,
+    modos repetibles, logros, consejos); "¡Entendido!" la cierra.
 
 ---
 
@@ -485,6 +527,6 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 - 🐢 Botón de audio lento en listening.
 - 🗓️ Racha diaria (días consecutivos) además de la racha por respuesta.
 - 🏆 Más logros temáticos (ej. "Entendiste 10 audios australianos") —
-  el sistema base de logros ya existe (10 insignias).
+  el sistema base de logros ya existe (11 insignias).
 - 🌍 Más acentos (Escocia, Sudáfrica, Irlanda).
 - 🎙️ Feedback de pronunciación por fonema (si se integra un servicio externo).

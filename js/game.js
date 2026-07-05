@@ -208,6 +208,8 @@ function tryInteract() {
   if (quest) { Sfx.pop(); Dialog.start(quest); return; }
   // Duo sin misión pendiente → Collocation Gym repetible 💪
   if (key === 'duo') { Sfx.pop(); Dialog.startGym(); return; }
+  // Amara sin misión pendiente → Grammar Quiz Show repetible 📺
+  if (key === 'amara') { Sfx.pop(); Dialog.startQuiz(); return; }
   // Frase ambiental con su acento
   const npc = NPCS[key];
   const line = IDLE_LINES[key];
@@ -252,7 +254,9 @@ function update(dt) {
       ? `⭐ <b>${NPCS[near].name}</b> tiene una misión — pulsa <b>E</b> / 💬`
       : near === 'duo'
         ? `💪 <b>Duo</b> te invita al Collocation Gym — pulsa <b>E</b> / 💬`
-        : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
+        : near === 'amara'
+          ? `📺 <b>Amara</b> presenta el Grammar Quiz Show — pulsa <b>E</b> / 💬`
+          : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
   }
 }
 

@@ -215,6 +215,23 @@ input.type-answer {
 #dialog-feedback.bad { background: #ffdfe0; color: #ea2b2b; }
 #dialog-feedback .fb-sub { font-weight: 600; font-size: 13.5px; margin-top: 4px; display: block; }
 
+/* Respuesta correcta destacada + bloque "¿Por qué es la respuesta correcta?" */
+#dialog-feedback .fb-answer {
+  margin-top: 8px; font-size: 15px; font-weight: 700; color: #3c7d00;
+}
+#dialog-feedback .fb-why {
+  margin-top: 8px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(255,255,255,.65); border-left: 4px solid #58a700;
+  font-weight: 500; font-size: 14px; line-height: 1.45; color: #3f5c1e;
+}
+#dialog-feedback .fb-why-title {
+  display: block; font-weight: 800; font-size: 13px; margin-bottom: 4px;
+  color: #58a700; text-transform: uppercase; letter-spacing: .3px;
+}
+#dialog-feedback .fb-continue {
+  display: block; margin-top: 12px; width: 100%;
+}
+
 /* ══════════ Libro de misiones ══════════ */
 #quest-log {
   position: absolute; inset: 0; z-index: 40; background: rgba(20,40,60,.45);
@@ -255,6 +272,21 @@ input.type-answer {
   position: fixed; inset: 0; z-index: 60; background: rgba(20,40,60,.55);
   display: flex; align-items: center; justify-content: center;
 }
+
+/* ══════════ Cómo jugar (reglas) ══════════ */
+#help-overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgba(20,40,60,.55);
+  display: flex; align-items: center; justify-content: center;
+}
+.help-card { width: min(560px, 94%); gap: 10px; }
+.help-sec h3 {
+  color: var(--green); font-size: 15px; margin-bottom: 4px;
+  border-bottom: 2px solid #eef5e5; padding-bottom: 3px;
+}
+.help-sec p, .help-sec li {
+  font-size: 13.5px; line-height: 1.55; color: #555;
+}
+.help-sec ul { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .settings-card { width: min(520px, 94%); gap: 10px; }
 .settings-sub { font-size: 13px; color: #888; line-height: 1.5; }
 .settings-field { display: flex; flex-direction: column; gap: 5px; }
