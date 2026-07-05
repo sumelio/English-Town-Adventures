@@ -6,8 +6,10 @@ const $ = id => document.getElementById(id);
 
 /* ─────────── Estado del jugador (persistente) ─────────── */
 const State = {
-  xp: 0, coins: 0, streak: 0, hearts: 5,
+  xp: 0, coins: 0, streak: 0, hearts: 5, gems: 0,
   done: {},          // misiones completadas
+  badges: {},        // logros conseguidos
+  chestsOpened: 0, huntsDone: 0, gymCount: 0,
   load() {
     try {
       const s = JSON.parse(localStorage.getItem('eta-save') || '{}');
@@ -18,10 +20,13 @@ const State = {
   save() {
     localStorage.setItem('eta-save', JSON.stringify({
       xp: this.xp, coins: this.coins, streak: this.streak,
-      hearts: this.hearts, done: this.done,
+      hearts: this.hearts, gems: this.gems, done: this.done,
+      badges: this.badges, chestsOpened: this.chestsOpened,
+      huntsDone: this.huntsDone, gymCount: this.gymCount,
     }));
   },
   get level() { return Math.floor(this.xp / 100) + 1; },
+  get rank() { return RANKS[Math.min(this.level - 1, RANKS.length - 1)]; },
 };
 
 /* ─────────── Sonidos (WebAudio, sin archivos) ─────────── */
@@ -51,6 +56,7 @@ function updateHUD(flash) {
   $('hud-xp').textContent = State.xp;
   $('hud-streak').textContent = State.streak;
   $('hud-coins').textContent = State.coins;
+  $('hud-gems').textContent = State.gems;
   $('hud-hearts').textContent = State.hearts;
   if (flash) {
     const el = $(flash); el.classList.remove('hud-flash');
@@ -60,6 +66,7 @@ function updateHUD(flash) {
 }
 
 function gainXP(n, screenX, screenY) {
+  const before = State.level;
   State.xp += n; updateHUD('hud-xp');
   const f = document.createElement('div');
   f.className = 'float-xp'; f.textContent = `+${n} XP`;
@@ -67,6 +74,54 @@ function gainXP(n, screenX, screenY) {
   f.style.top = (screenY ?? window.innerHeight / 2) + 'px';
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 1300);
+  if (State.level > before) onLevelUp(State.level);
+}
+
+/* ─────────── Subida de nivel: rangos y recompensas crecientes ─────────── */
+function showBanner(title, sub = '') {
+  const d = document.createElement('div');
+  d.className = 'levelup-banner';
+  d.style.top = (16 + document.querySelectorAll('.levelup-banner').length * 13) + '%';
+  d.innerHTML = `<div class="lb-title">${title}</div>` +
+    (sub ? `<div class="lb-sub">${sub}</div>` : '');
+  document.body.appendChild(d);
+  setTimeout(() => d.classList.add('out'), 2700);
+  setTimeout(() => d.remove(), 3300);
+}
+
+function onLevelUp(lv) {
+  const coins = lv * 10;               // la recompensa crece con el nivel
+  State.coins += coins;
+  let extra = '';
+  if (lv % 3 === 0) { State.gems++; extra = ' · +1 💎'; updateHUD('hud-gems'); }
+  updateHUD('hud-coins');
+  Sfx.fanfare();
+  showBanner(`🏅 ¡NIVEL ${lv}! — ${State.rank}`, `+${coins} 🪙${extra}`);
+  checkBadges();
+}
+
+/* ─────────── Logros / insignias ─────────── */
+function awardBadge(id) {
+  if (State.badges[id]) return;
+  const b = BADGES.find(x => x.id === id);
+  if (!b) return;
+  State.badges[id] = true; State.save();
+  Sfx.fanfare();
+  showBanner(`${b.emoji} ¡LOGRO! — ${b.name}`, b.desc);
+}
+
+function checkBadges() {
+  const s = State;
+  if (Object.keys(s.done).length >= 1) awardBadge('first-quest');
+  if (s.streak >= 5) awardBadge('streak-5');
+  if (s.streak >= 10) awardBadge('streak-10');
+  if (s.huntsDone >= 1) awardBadge('detective');
+  if (s.chestsOpened >= 3) awardBadge('treasure-3');
+  if (s.gems >= 1) awardBadge('first-gem');
+  if (s.gymCount >= 3) awardBadge('gym-3');
+  if (s.level >= 5) awardBadge('level-5');
+  if (s.coins >= 200) awardBadge('rich-200');
+  if (QUESTS.filter(q => !q.repeatable).every(q => s.done[q.id])) awardBadge('legend');
 }
 
 function loseHeart() {
@@ -96,9 +151,26 @@ function renderQuestLog() {
       <span class="qi-check">${done ? '✅' : avail ? '⭐' : '🔒'}</span>
       <div><div class="qi-title">${q.title}</div>
       <div class="qi-sub">${q.titleEs}${avail && !done ? ' — habla con ' + NPCS[q.npc].name : ''}</div></div>
-      <span class="qi-xp">+${q.xp} XP</span>`;
+      <span class="qi-xp">+${q.xp} XP${q.gem ? '<br>+' + q.gem + ' 💎' : ''}</span>`;
     box.appendChild(div);
   }
+  // Logros / insignias
+  const h = document.createElement('h3');
+  h.className = 'badges-title';
+  h.textContent = `🏆 Logros (${Object.keys(State.badges).length}/${BADGES.length})`;
+  box.appendChild(h);
+  const grid = document.createElement('div');
+  grid.className = 'badges-grid';
+  for (const b of BADGES) {
+    const got = !!State.badges[b.id];
+    const d = document.createElement('div');
+    d.className = 'badge' + (got ? ' got' : '');
+    d.title = got ? `${b.name} — ${b.desc}` : b.desc;
+    d.innerHTML = `<span class="badge-emoji">${got ? b.emoji : '🔒'}</span>
+      <span class="badge-name">${got ? b.name : '???'}</span>`;
+    grid.appendChild(d);
+  }
+  box.appendChild(grid);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -178,9 +250,25 @@ const Dialog = {
     State.streak++;
     const bonus = State.streak >= 3 ? 2 : 0;
     gainXP(5 + bonus);
+    // Bonus sorpresa aleatorio (recompensa variable e impredecible)
+    let surprise = '';
+    const r = Math.random();
+    if (r < .03) {
+      State.gems++; updateHUD('hud-gems');
+      surprise = '<br>💎 <b>¡GEMA SORPRESA!</b>';
+      Sfx.fanfare();
+    } else if (r < .18) {
+      const c = 3 + Math.floor(Math.random() * 6);
+      State.coins += c; updateHUD('hud-coins');
+      surprise = `<br>🎲 ¡Bonus sorpresa! +${c} 🪙`;
+      Sfx.coin();
+    }
     updateHUD('hud-streak');
-    this.feedback(true, State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!', explain);
-    setTimeout(() => this.next(), 1600);
+    this.feedback(true,
+      (State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!') + surprise,
+      explain);
+    checkBadges();
+    setTimeout(() => this.next(), surprise ? 2000 : 1600);
   },
 
   /* ─────────── Render por tipo de paso ─────────── */
@@ -220,6 +308,35 @@ const Dialog = {
           // al acertar, revela la transcripción
           $('npc-text').textContent = this.lastText;
         });
+        break;
+      }
+
+      case 'find': {
+        this.setNpcLine(step);
+        const inst = document.createElement('div');
+        inst.className = 'ex-instruction';
+        inst.textContent = '🔍 BÚSQUEDA — ' + step.prompt;
+        area.appendChild(inst);
+        const hunting = Hunt.active && Hunt.active.questId === this.quest.id;
+        const list = document.createElement('div');
+        list.className = 'find-list';
+        for (const it of step.items) {
+          const found = hunting && Hunt.active.items.find(x => x.id === it.id)?.found;
+          const row = document.createElement('div');
+          row.className = 'find-item' + (found ? ' found' : '');
+          row.innerHTML = `<span class="fi-emoji">${it.emoji}</span> ${it.name}${found ? ' ✔' : ''}`;
+          list.appendChild(row);
+        }
+        area.appendChild(list);
+        const b = document.createElement('button');
+        b.className = 'btn btn-green';
+        b.textContent = hunting ? '🔍 Seguir buscando' : '🔍 ¡A buscar!';
+        b.onclick = () => {
+          Sfx.pop();
+          if (!hunting) Hunt.start(this.quest, step, this.stepIndex);
+          this.close();
+        };
+        area.appendChild(b);
         break;
       }
 
@@ -427,11 +544,25 @@ const Dialog = {
     delete this.progress[q.id];
     if (!q.repeatable) State.done[q.id] = true;
     State.coins += q.coins;
+    let gemTxt = '';
+    if (q.gem) {
+      State.gems += q.gem; updateHUD('hud-gems');
+      gemTxt = ` &nbsp;·&nbsp; +${q.gem} 💎`;
+    }
+    // Botín extra aleatorio (~30%) — nunca sabes cuándo toca
+    let loot = '';
+    if (!q.repeatable && Math.random() < .3) {
+      const c = 10 + Math.floor(Math.random() * 21);
+      State.coins += c;
+      loot = `<br>🎲 <b>¡Botín extra!</b> +${c} 🪙`;
+    }
+    if (q.repeatable) State.gymCount++;
     gainXP(q.xp);
     updateHUD('hud-coins');
     Sfx.fanfare();
     this.close();
     $('quest-banner').classList.add('hidden');
+    checkBadges();
 
     if (q.repeatable) {
       this.gymQuest = null;   // la próxima sesión trae collocations nuevas
@@ -446,7 +577,8 @@ const Dialog = {
     $('reward-title').textContent = `${q.title} — Complete!`;
     const all = QUESTS.every(x => State.done[x.id]);
     $('reward-detail').innerHTML =
-      `+${q.xp} XP &nbsp;·&nbsp; +${q.coins} 🪙 &nbsp;·&nbsp; Nivel ${State.level}` +
+      `+${q.xp} XP &nbsp;·&nbsp; +${q.coins} 🪙${gemTxt} &nbsp;·&nbsp; Nivel ${State.level} (${State.rank})` +
+      loot +
       (all ? '<br><br>🏆 <b>¡AVENTURA COMPLETADA!</b><br>Dominaste 4 acentos y hablaste inglés B2 real.'
            : '<br><br>📜 Nueva misión desbloqueada — revisa el mapa (⭐)');
     $('reward-overlay').classList.remove('hidden');

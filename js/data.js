@@ -9,42 +9,43 @@
    · speak-free → responder libremente con palabras clave 🎤
    ══════════════════════════════════════════════════════════════ */
 
-/* ─────────── MAPA (34 × 30) ───────────
+/* ─────────── MAPA (44 × 30) ───────────
    G césped · . plaza · # edificio · T árbol · W agua · F fuente
    B banca · R calle · S acera · A arena (playa) · P muelle
-   Distritos: parque/café/mercado (norte) · cine/biblioteca (calle)
-              clínica/hotel (sur) · playa y muelle (costa)          */
+   Distritos: parque/café/mercado/escuela (norte) · bosque (este)
+              cine/biblioteca (calle) · clínica/hotel/granja (sur)
+              playa y muelle (costa)                                */
 const MAP_ROWS = [
-  "TTGGGGGGTT....##########..########",
-  "TGGGGGGGGT....##cafe####..#market#",
-  "GGTGGGGGGG....##########..########",
-  "GGGGGWWGGG........d...........d...",
-  "GGGGWWWWGG........................",
-  "TGGGGWWGGGB...............B.....B.",
-  "GGGGGGGGGG.......F................",
-  "TGGBGGGGGG................T.....T.",
-  "GGGGGGGGGG..........B.............",
-  "....................T.............",
-  "..................................",
-  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
-  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
-  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
-  "..######......##########.#########",
-  "..#stop#......##cinema##.#library#",
-  "..######......##########.#########",
-  ".............................d....",
-  "..##########..##########..........",
-  "..##clinic##..##hotel###..........",
-  "..##########..##########..........",
-  "......d............d..............",
-  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
-  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-  "AAAABAAAAAAAABAAAAAAAABAAAAAAAAAAA",
-  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAPPAAAA",
-  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWW",
-  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWW",
-  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
+  "TTGGGGGGTT....##########..##################",
+  "TGGGGGGGGT....##cafe####..#market###school##",
+  "GGTGGGGGGG....##########..##################",
+  "GGGGGWWGGG........d...........d.......d..GGG",
+  "GGGGWWWWGG........................GGGGGGGGTG",
+  "TGGGGWWGGGB...............B.....B.TGGTGGGGGG",
+  "GGGGGGGGGG.......F................GGGGGGTGGT",
+  "TGGBGGGGGG................T.....T.GTGGGGGGGG",
+  "GGGGGGGGGG..........B.............GGGGTGGTGG",
+  "....................T.............GGGGGGGGGG",
+  "..................................GGGGGGGGGG",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "RRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRR",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "..######......##########.#########..########",
+  "..#stop#......##cinema##.#library#..##farm##",
+  "..######......##########.#########..########",
+  ".............................d..........d...",
+  "..##########..##########..........GGTGGGGTGG",
+  "..##clinic##..##hotel###..........GGGGGGGGGG",
+  "..##########..##########..........GTGGTGGGTG",
+  "......d............d..............GGGGGGGGGG",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+  "AAAABAAAAAAAABAAAAAAAABAAAAAAAAAAAAAAABAAAAA",
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAPPAAAAAAAAAAAAAA",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWWWWWWWWWWWW",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWPPWWWWWWWWWWWWWW",
+  "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW",
 ];
 
 /* ─────────── PERSONAJES ─────────── */
@@ -71,6 +72,10 @@ const NPCS = {
            color: '#9d4edd', x: 17, y: 22, role: 'Conserje del hotel' },
   chloe: { name: 'CHLOE', accent: 'en-AU', flag: '🇦🇺', label: 'Acento australiano',
            color: '#ef476f', x: 26, y: 25, role: 'Socorrista de la playa' },
+  amara: { name: 'AMARA', accent: 'en-IN', flag: '🇮🇳', label: 'Acento indio',
+           color: '#f4845f', x: 37, y: 4,  role: 'Maestra de la escuela' },
+  bo:    { name: 'BO',    accent: 'en-US', flag: '🇺🇸', label: 'Acento americano',
+           color: '#a47148', x: 40, y: 20, role: 'Granjero' },
 };
 
 /* ─────────── MISIONES ─────────── */
@@ -107,8 +112,16 @@ const QUESTS = [
         ],
         explain: '"If I were you, I\'d..." es la forma B2 de dar consejos. "Rinse off" = enjuagar.' },
 
+      { type: 'find',
+        npcText: "Good idea! We'll need a bucket of water and a sponge. I saw a bucket somewhere near the pond, and Lin dropped her sponge on the south side of the park. Could you fetch them?",
+        prompt: 'Explora el parque y recoge los dos objetos (pulsa E / 💬 al estar cerca):',
+        items: [
+          { id: 'bucket', emoji: '🪣', name: 'Bucket (cubo)',     x: 8, y: 4 },
+          { id: 'sponge', emoji: '🧽', name: 'Sponge (esponja)',  x: 3, y: 9 },
+        ] },
+
       { type: 'speak',
-        npcText: "Good idea! There's a bucket by the pond.",
+        npcText: "Beauty, you found everything! Let me fill the bucket at the pond... Done! Now ask me for it, nice and polite.",
         prompt: 'Pídele el cubo de agua — dilo con tu voz:',
         say: "Could you hand me that bucket of water, please?",
         expected: [
@@ -464,6 +477,15 @@ const QUESTS = [
         ],
         explain: 'Si todo está a mitad de precio, todo es una GANGA. "A real bargain" = una verdadera ganga.' },
 
+      { type: 'find',
+        npcText: "But first — disaster! Three crates of fruit went missing on the way from the port. They must have fallen off the cart around the plaza. Track them down and the best discount in town is yours!",
+        prompt: 'Encuentra las 3 cajas de fruta perdidas por la plaza:',
+        items: [
+          { id: 'crate1', emoji: '📦', name: 'Caja de mangos',    x: 25, y: 4 },
+          { id: 'crate2', emoji: '📦', name: 'Caja de aguacates', x: 33, y: 7 },
+          { id: 'crate3', emoji: '📦', name: 'Caja de especias',  x: 28, y: 9 },
+        ] },
+
       { type: 'choice',
         npcText: "So, what can I get you today, my friend?",
         question: 'Pide con cantidades naturales (B2):',
@@ -532,6 +554,14 @@ const QUESTS = [
           { t: 'Prestado a otra persona', ok: false },
         ],
         explain: 'Tres semanas pasada la fecha límite → el libro está ATRASADO. También: overdue payment.' },
+
+      { type: 'find',
+        npcText: "To make matters worse, you left it somewhere in the park, didn't you? And my favourite bookmark was inside! Off you go — find them both before we discuss the fine.",
+        prompt: 'Busca el libro perdido en el parque y el marcapáginas junto a la fuente:',
+        items: [
+          { id: 'book',     emoji: '📖', name: 'Guidebook (el libro)', x: 2,  y: 7 },
+          { id: 'bookmark', emoji: '🔖', name: 'Bookmark (marcapáginas)', x: 16, y: 6 },
+        ] },
 
       { type: 'choice',
         npcText: "Well? What do you have to say for yourself?",
@@ -657,7 +687,7 @@ const QUESTS = [
     requires: 'under-the-weather',
     title: 'The VIP Guest',
     titleEs: 'El huésped VIP · Hotel',
-    xp: 50, coins: 35,
+    xp: 50, coins: 35, gem: 1,
     steps: [
       { type: 'info',
         npcText: "Perfect timing! A VIP guest arrives in ten minutes and my English must be flawless. Could you help me <v>run through</v> the check-in?" },
@@ -726,7 +756,7 @@ const QUESTS = [
     requires: 'vip-guest',
     title: 'Beach Patrol',
     titleEs: 'Patrulla en la playa · Bahía',
-    xp: 90, coins: 70,
+    xp: 90, coins: 70, gem: 1,
     steps: [
       { type: 'info',
         npcText: "G'day! The famous tour guide, right? I need backup — the waves are massive today and swimmers keep ignoring the flags. <v>Keep an eye on</v> the water with me, will you?" },
@@ -739,6 +769,15 @@ const QUESTS = [
           { t: 'Tomar fotos de algo', ok: false },
         ],
         explain: '"Keep an eye on something/someone" = vigilar, no perder de vista.' },
+
+      { type: 'find',
+        npcText: "First things first: the gear! The wind scattered my equipment all over the beach — the warning flag, the rescue buoy and the first-aid kit. Round them up, quick!",
+        prompt: 'Reúne el equipo de socorrista por la playa (¡uno está en el muelle!):',
+        items: [
+          { id: 'flag', emoji: '🚩', name: 'Warning flag (bandera)',   x: 10, y: 24 },
+          { id: 'buoy', emoji: '🛟', name: 'Rescue buoy (salvavidas)', x: 28, y: 26 },
+          { id: 'kit',  emoji: '⛑️', name: 'First-aid kit (botiquín)', x: 20, y: 25 },
+        ] },
 
       { type: 'listen', accent: 'en-AU', speaker: 'chloe',
         audioText: "Listen carefully: always swim between the red and yellow flags. If you get caught in a rip current, don't panic and don't fight it — swim parallel to the shore until you're free.",
@@ -784,7 +823,165 @@ const QUESTS = [
         sample: '"I love swimming in the sea and watching the sunset."' },
 
       { type: 'info',
-        npcText: "That's a wrap! Market, library, clinic, hotel and beach — you've helped the whole town. You're not just B2 material... you're part of English Town now! 🏆" },
+        npcText: "That's a wrap! Market, library, clinic, hotel and beach — you've helped half the town. And word travels fast: AMARA at the school has been asking for you. Better head east, legend!" },
+    ],
+  },
+
+  /* ════ 11 · SHOW AND TELL — Escuela (🇮🇳) ════ */
+  {
+    id: 'show-and-tell',
+    npc: 'amara',
+    requires: 'beach-patrol',
+    title: 'Show and Tell',
+    titleEs: 'Show and Tell · Escuela',
+    xp: 60, coins: 40, gem: 1,
+    steps: [
+      { type: 'info',
+        npcText: "Namaste! You must be the famous guide. Perfect timing: my students have <v>show and tell</v> tomorrow, but they left their things all over the forest during our field trip!" },
+
+      { type: 'vocab', word: 'show and tell',
+        question: '¿Qué es "show and tell" en una escuela?',
+        options: [
+          { t: 'Actividad de mostrar un objeto y hablar sobre él', ok: true },
+          { t: 'Un examen sorpresa de gramática', ok: false },
+          { t: 'La hora del recreo', ok: false },
+        ],
+        explain: 'Clásico escolar anglosajón: los niños MUESTRAN un objeto y CUENTAN algo sobre él. "Field trip" = excursión.' },
+
+      { type: 'find',
+        npcText: "They dropped a backpack, a pencil case and some storybooks somewhere between the trees. Would you be so kind as to look for them?",
+        prompt: 'Adéntrate en el bosque al este y recupera las 3 cosas de los alumnos:',
+        items: [
+          { id: 'backpack', emoji: '🎒', name: 'Backpack (mochila)',        x: 36, y: 8 },
+          { id: 'pencil',   emoji: '✏️', name: 'Pencil case (estuche)',     x: 42, y: 6 },
+          { id: 'books',    emoji: '📚', name: 'Storybooks (cuentos)',      x: 37, y: 10 },
+        ] },
+
+      { type: 'listen', accent: 'en-IN', speaker: 'amara',
+        audioText: "Thank you so much! Now, for tomorrow's lesson: each student must describe their object using at least three adjectives. And remember the golden rule — opinion comes first, then size, then colour. A lovely little red backpack, not a red little lovely one!",
+        question: '🎧 ¿Cuál es la "regla de oro" que menciona Amara?',
+        options: [
+          { t: 'El orden de los adjetivos: opinión → tamaño → color', ok: true },
+          { t: 'Usar tres sustantivos por frase', ok: false },
+          { t: 'Hablar durante tres minutos exactos', ok: false },
+        ],
+        explain: 'Orden natural de adjetivos en inglés: opinion → size → age → colour: "a lovely little red backpack".' },
+
+      { type: 'choice',
+        npcText: "Let's practise! How would you describe this backpack to the class?",
+        question: 'Aplica el orden correcto de adjetivos (B2):',
+        options: [
+          { t: "It's a lovely little red backpack with two side pockets.", ok: true },
+          { t: "It's a red little lovely backpack.", ok: false },
+          { t: "Backpack red small nice, with pockets two.", ok: false },
+        ],
+        explain: 'Opinión (lovely) → tamaño (little) → color (red). El orden incorrecto suena muy extraño a un nativo.' },
+
+      { type: 'speak',
+        prompt: 'Di la descripción en voz alta para la clase:',
+        say: "This is a lovely little red backpack with two side pockets.",
+        expected: [
+          "This is a lovely little red backpack with two side pockets",
+          "It is a lovely little red backpack with two side pockets",
+          "It's a lovely little red backpack with two side pockets",
+        ],
+        hint: 'Recuerda: lovely → little → red.' },
+
+      { type: 'colloc',
+        s: "My students always ___ their homework on time.",
+        w: ['do', 'make', 'write'], ok: 'do',
+        explain: '"DO homework" — los deberes se hacen con do, jamás make (error clásico).' },
+
+      { type: 'speak-free',
+        npcText: "Wonderful! One more thing — tell me, what was your favourite subject when you were at school?",
+        prompt: '🎤 Cuéntale cuál era tu asignatura favorita y por qué:',
+        keywords: ['math', 'maths', 'history', 'english', 'science', 'art', 'music', 'sports',
+                   'geography', 'biology', 'literature', 'school', 'subject', 'teacher'],
+        needed: 1,
+        sample: '"My favourite subject was history because I loved stories about the past."' },
+
+      { type: 'info',
+        npcText: "The children will be over the moon! Oh — and BO the farmer mentioned he needs help for tonight's Harvest Festival. It's just south of here. Off you go!" },
+    ],
+  },
+
+  /* ════ 12 · FESTIVAL DE LA COSECHA — Granja (🇺🇸) · GRAN FINAL ════ */
+  {
+    id: 'harvest-festival',
+    npc: 'bo',
+    requires: 'show-and-tell',
+    title: 'The Harvest Festival',
+    titleEs: 'El festival de la cosecha · Granja',
+    xp: 120, coins: 90, gem: 2,
+    steps: [
+      { type: 'info',
+        npcText: "Howdy, partner! The Harvest Festival kicks off tonight and I'm <v>running behind schedule</v>. Half my produce is still scattered around the fields!" },
+
+      { type: 'vocab', word: 'running behind schedule',
+        question: '¿Qué significa "running behind schedule"?',
+        options: [
+          { t: 'Ir con retraso respecto al plan', ok: true },
+          { t: 'Correr detrás del tractor', ok: false },
+          { t: 'Trabajar en el turno de noche', ok: false },
+        ],
+        explain: '"Behind schedule" = con retraso · "ahead of schedule" = adelantado. "Produce" (sustantivo) = productos del campo.' },
+
+      { type: 'find',
+        npcText: "I need four things from the fields: the carrots, the apples, the corn and the basket of eggs. Gather them up and the festival is saved!",
+        prompt: 'Recorre los campos de la granja y reúne la cosecha (4 objetos):',
+        items: [
+          { id: 'carrots', emoji: '🥕', name: 'Carrots (zanahorias)', x: 35, y: 20 },
+          { id: 'apples',  emoji: '🍎', name: 'Apples (manzanas)',    x: 39, y: 21 },
+          { id: 'corn',    emoji: '🌽', name: 'Corn (maíz)',          x: 43, y: 19 },
+          { id: 'eggs',    emoji: '🥚', name: 'Eggs (huevos)',        x: 36, y: 22 },
+        ] },
+
+      { type: 'listen', accent: 'en-US', speaker: 'bo',
+        audioText: "Great job! Now listen up: the hayride starts at a quarter to seven, the pie contest is at eight sharp, and whatever you do, don't miss the barn dance — it's the highlight of the whole festival.",
+        question: '🎧 ¿A qué hora empieza el paseo en carreta (hayride)?',
+        options: [
+          { t: 'A las 6:45', ok: true },
+          { t: 'A las 7:15', ok: false },
+          { t: 'A las 8:00 en punto', ok: false },
+        ],
+        explain: '"A quarter to seven" = 6:45 · "eight sharp" = 8 en punto · "highlight" = lo mejor / el plato fuerte.' },
+
+      { type: 'choice',
+        npcText: "The whole town's coming tonight. Why don't you invite someone special?",
+        question: 'Invita a alguien con cortesía B2:',
+        options: [
+          { t: "Would you care to join me for the barn dance tonight?", ok: true },
+          { t: "You dance me now.", ok: false },
+          { t: "Barn dance we go yes?", ok: false },
+        ],
+        explain: '"Would you care to...?" = invitación formal y elegante. También: "Would you like to...?"' },
+
+      { type: 'speak',
+        npcText: "So, partner — are you coming to the dance?",
+        prompt: 'Acepta con el idiom más entusiasta del inglés:',
+        say: "I wouldn't miss it for the world!",
+        expected: [
+          "I wouldn't miss it for the world",
+          "I would not miss it for the world",
+          "Wouldn't miss it for the world",
+        ],
+        hint: '"I wouldn\'t miss it for the world" = no me lo perdería por nada del mundo.' },
+
+      { type: 'colloc',
+        s: "Last year the festival was a huge ___ — the whole town showed up.",
+        w: ['success', 'win', 'victory'], ok: 'success',
+        explain: '"A huge SUCCESS" — un gran éxito. Win/victory son para competiciones, no eventos.' },
+
+      { type: 'speak-free',
+        npcText: "Before the music starts... tell me, what would your perfect festival look like?",
+        prompt: '🎤 Describe tu festival perfecto (comida, música, gente…):',
+        keywords: ['music', 'food', 'dance', 'friends', 'family', 'games', 'fireworks', 'cake',
+                   'festival', 'party', 'fun', 'concert', 'band'],
+        needed: 1,
+        sample: '"Live music, tons of food, fireworks at midnight and all my friends around."' },
+
+      { type: 'info',
+        npcText: "You've done it all, partner — park, town, beach, school and farm! English Town will never forget you. Now grab a slice of pie and enjoy the festival... you've more than earned it! 🏆" },
     ],
   },
 ];
@@ -880,4 +1077,54 @@ const IDLE_LINES = {
   sam:   "An apple a day keeps the doctor away!",
   felix: "Welcome! May I take your luggage?",
   chloe: "Swim between the flags, mate!",
+  amara: "Good morning! Class starts in five minutes!",
+  bo:    "Howdy! Mighty fine weather for the harvest!",
 };
+
+/* ══════════ SISTEMA DE RECOMPENSAS ══════════ */
+
+/* Rangos por nivel (intensidad creciente). Nivel 10+ = último rango. */
+const RANKS = [
+  'Newcomer',        // nivel 1
+  'Visitor',         // nivel 2
+  'Explorer',        // nivel 3
+  'Regular',         // nivel 4
+  'Local',           // nivel 5
+  'Tour Guide',      // nivel 6
+  'Star Guide',      // nivel 7
+  'Town Hero',       // nivel 8
+  'Legend',          // nivel 9
+  'English Master',  // nivel 10+
+];
+
+/* Lugares donde pueden aparecer cofres misteriosos (todos transitables) */
+const CHEST_SPOTS = [
+  { x: 2,  y: 4 },  { x: 20, y: 10 }, { x: 8,  y: 16 }, { x: 31, y: 4 },
+  { x: 5,  y: 24 }, { x: 25, y: 24 }, { x: 29, y: 28 }, { x: 37, y: 9 },
+  { x: 42, y: 20 }, { x: 12, y: 18 }, { x: 33, y: 10 }, { x: 18, y: 8 },
+  { x: 40, y: 11 }, { x: 3,  y: 22 },
+];
+
+/* Logros / insignias (diversidad de recompensas) */
+const BADGES = [
+  { id: 'first-quest', emoji: '🗺️', name: 'Primeros pasos',
+    desc: 'Completa tu primera misión' },
+  { id: 'streak-5',    emoji: '🔥', name: 'En racha',
+    desc: 'Consigue una racha de 5 aciertos' },
+  { id: 'streak-10',   emoji: '🌋', name: 'Imparable',
+    desc: 'Consigue una racha de 10 aciertos' },
+  { id: 'detective',   emoji: '🔍', name: 'Detective',
+    desc: 'Completa tu primera búsqueda de pistas' },
+  { id: 'treasure-3',  emoji: '🎁', name: 'Cazatesoros',
+    desc: 'Abre 3 cofres misteriosos' },
+  { id: 'first-gem',   emoji: '💎', name: 'Brilla brilla',
+    desc: 'Consigue tu primera gema' },
+  { id: 'gym-3',       emoji: '💪', name: 'Músculo verbal',
+    desc: 'Completa 3 sesiones del Collocation Gym' },
+  { id: 'level-5',     emoji: '🏅', name: 'Local de honor',
+    desc: 'Alcanza el nivel 5' },
+  { id: 'rich-200',    emoji: '🤑', name: 'Bolsillos llenos',
+    desc: 'Acumula 200 monedas' },
+  { id: 'legend',      emoji: '👑', name: 'Leyenda del pueblo',
+    desc: 'Completa todas las misiones de la historia' },
+];

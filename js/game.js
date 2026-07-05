@@ -87,8 +87,121 @@ function questForNPC(key) {
   return QUESTS.find(q => q.npc === key && questAvailable(q));
 }
 
-let toast = null; // burbuja de frase ambiental
+let toast = null; // burbuja flotante {wx, wy, line, until} en coords de mundo
+function worldToast(wx, wy, line, ms = 3500) {
+  toast = { wx, wy, line, until: performance.now() + ms };
+}
+function npcToast(key, line, ms = 3500) {
+  const n = NPCS[key];
+  worldToast((n.x + .5) * TILE, (n.y + .5) * TILE - 66, line, ms);
+}
+
+/* ─────────── Búsqueda de pistas (pasos 'find') ─────────── */
+const Hunt = {
+  active: null, // { questId, npcKey, stepIndex, prompt, items:[{…, found}] }
+  start(quest, step, stepIndex) {
+    this.active = {
+      questId: quest.id, npcKey: quest.npc, stepIndex,
+      prompt: step.prompt,
+      items: step.items.map(it => Object.assign({ found: false }, it)),
+    };
+    this.updateBanner();
+  },
+  found() { return this.active.items.filter(i => i.found).length; },
+  updateBanner() {
+    if (!this.active) return;
+    $('quest-banner').classList.remove('hidden');
+    $('quest-banner-title').textContent =
+      `🔍 ${this.active.prompt} (${this.found()}/${this.active.items.length})`;
+  },
+  itemNear() {
+    if (!this.active) return null;
+    let best = null, bestD = 1.25 * TILE;
+    for (const it of this.active.items) {
+      if (it.found) continue;
+      const d = Math.hypot(player.x - (it.x + .5) * TILE, player.y - (it.y + .5) * TILE);
+      if (d < bestD) { bestD = d; best = it; }
+    }
+    return best;
+  },
+  collect(it) {
+    const a = this.active;
+    it.found = true;
+    Sfx.coin();
+    gainXP(2);
+    const wx = (it.x + .5) * TILE, wy = (it.y + .5) * TILE - 44;
+    if (this.found() < a.items.length) {
+      worldToast(wx, wy, `✔ ${it.emoji} ${it.name} (${this.found()}/${a.items.length})`, 2600);
+      this.updateBanner();
+    } else {
+      // Búsqueda completa → la misión avanza al siguiente paso
+      Dialog.progress[a.questId] = a.stepIndex + 1;
+      State.huntsDone++;
+      State.save();
+      Sfx.fanfare();
+      worldToast(wx, wy, `🎉 ¡Todo encontrado! Vuelve con ${NPCS[a.npcKey].name} ⭐`, 5000);
+      $('quest-banner-title').textContent = `⭐ Vuelve con ${NPCS[a.npcKey].name} para continuar`;
+      this.active = null;
+      checkBadges();
+    }
+  },
+};
+
+/* ─────────── Cofres misteriosos (recompensa aleatoria) ─────────── */
+const Chests = {
+  current: null,
+  nextAt: performance.now() + 20000, // primer cofre a los ~20 s
+  update(now) {
+    if (!this.current && now >= this.nextAt) {
+      this.current = CHEST_SPOTS[Math.floor(Math.random() * CHEST_SPOTS.length)];
+    }
+  },
+  near() {
+    if (!this.current) return false;
+    const c = this.current;
+    return Math.hypot(player.x - (c.x + .5) * TILE, player.y - (c.y + .5) * TILE) < 1.25 * TILE;
+  },
+  open() {
+    const c = this.current;
+    this.current = null;
+    this.nextAt = performance.now() + 45000 + Math.random() * 75000; // 45–120 s
+    State.chestsOpened++;
+    const wx = (c.x + .5) * TILE, wy = (c.y + .5) * TILE - 44;
+    const roll = Math.random(), lv = State.level;
+    let line;
+    if (roll < .55) {          // monedas (escala con nivel)
+      const n = 5 + Math.floor(Math.random() * 10) + lv * 2;
+      State.coins += n; line = `+${n} 🪙`;
+      Sfx.coin(); updateHUD('hud-coins');
+    } else if (roll < .75) {   // XP
+      const n = 10 + lv * 2;
+      line = `+${n} ⚡ XP`;
+      gainXP(n);
+    } else if (roll < .87) {   // gema
+      State.gems++; line = '+1 💎 ¡Una gema!';
+      Sfx.fanfare(); updateHUD('hud-gems');
+    } else if (roll < .95) {   // corazón
+      if (State.hearts < 5) { State.hearts++; line = '+1 ❤️'; }
+      else { State.coins += 10; line = '❤️ llenas → +10 🪙'; }
+      Sfx.ok(); updateHUD('hud-hearts'); updateHUD('hud-coins');
+    } else {                   // jackpot
+      State.coins += 50; State.gems++;
+      line = '🎰 ¡JACKPOT! +50 🪙 +1 💎';
+      Sfx.fanfare(); updateHUD('hud-coins'); updateHUD('hud-gems');
+    }
+    worldToast(wx, wy, `🎁 ${line}`, 3500);
+    State.save();
+    checkBadges();
+  },
+};
+
 function tryInteract() {
+  // 1) Cofre misterioso
+  if (Chests.near()) { Chests.open(); return; }
+  // 2) Pista de búsqueda
+  const item = Hunt.itemNear();
+  if (item) { Hunt.collect(item); return; }
+  // 3) NPC
   const key = nearestNPC();
   if (!key) return;
   const quest = questForNPC(key);
@@ -98,7 +211,7 @@ function tryInteract() {
   // Frase ambiental con su acento
   const npc = NPCS[key];
   const line = IDLE_LINES[key];
-  toast = { key, line, until: performance.now() + 3500 };
+  npcToast(key, line);
   Speech.speak(line, npc.accent);
 }
 
@@ -124,10 +237,16 @@ function update(dt) {
     player.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
     player.anim += dt * .18;
   }
-  // Pista de interacción
+  // Pista de interacción (prioridad: cofre → pista → NPC)
+  const chestNear = Chests.near();
+  const huntItem = Hunt.itemNear();
   const near = nearestNPC();
-  $('interact-hint').classList.toggle('hidden', !near);
-  if (near) {
+  $('interact-hint').classList.toggle('hidden', !(chestNear || huntItem || near));
+  if (chestNear) {
+    $('interact-hint').innerHTML = `🎁 <b>Cofre misterioso</b> — pulsa <b>E</b> / 💬 para abrirlo`;
+  } else if (huntItem) {
+    $('interact-hint').innerHTML = `🔍 ${huntItem.emoji} <b>${huntItem.name}</b> — pulsa <b>E</b> / 💬 para recogerlo`;
+  } else if (near) {
     const q = questForNPC(near);
     $('interact-hint').innerHTML = q
       ? `⭐ <b>${NPCS[near].name}</b> tiene una misión — pulsa <b>E</b> / 💬`
@@ -335,6 +454,36 @@ function draw(t) {
       });
     },
   }));
+  // objetos de búsqueda 🔍 (brillan y flotan)
+  if (Hunt.active) for (const it of Hunt.active.items) {
+    if (it.found) continue;
+    ents.push({
+      k: 'item-' + it.id, y: (it.y + .5) * TILE,
+      draw: () => {
+        const x = (it.x + .5) * TILE - camX;
+        const y = (it.y + .5) * TILE - camY + Math.sin(t / 300 + it.x) * 4;
+        ctx.fillStyle = `rgba(255,210,63,${.35 + Math.sin(t / 250) * .15})`;
+        ctx.beginPath(); ctx.arc(x, y + 4, 20, 0, 7); ctx.fill();
+        ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(it.emoji, x, y);
+      },
+    });
+  }
+  // cofre misterioso 🎁
+  if (Chests.current) {
+    const c = Chests.current;
+    ents.push({
+      k: 'chest', y: (c.y + .5) * TILE,
+      draw: () => {
+        const x = (c.x + .5) * TILE - camX;
+        const y = (c.y + .5) * TILE - camY + Math.sin(t / 350) * 3;
+        ctx.fillStyle = `rgba(255,105,180,${.3 + Math.sin(t / 220) * .15})`;
+        ctx.beginPath(); ctx.arc(x, y + 4, 22, 0, 7); ctx.fill();
+        ctx.font = '28px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🎁', x, y);
+      },
+    });
+  }
   ents.push({
     k: 'player', y: player.y,
     draw: () => drawCharacter(player.x - camX, player.y - camY, '', {
@@ -344,10 +493,9 @@ function draw(t) {
   });
   ents.sort((a, b) => a.y - b.y).forEach(e => e.draw());
 
-  // burbuja de diálogo ambiental
+  // burbuja de diálogo flotante (coords de mundo)
   if (toast && performance.now() < toast.until) {
-    const n = NPCS[toast.key];
-    const bx = (n.x + .5) * TILE - camX, by = (n.y + .5) * TILE - camY - 66;
+    const bx = toast.wx - camX, by = toast.wy - camY;
     ctx.font = '700 13px Nunito, sans-serif';
     const w = Math.min(240, ctx.measureText(toast.line).width + 20);
     ctx.fillStyle = '#fff';
@@ -363,6 +511,7 @@ let last = performance.now();
 function loop(t) {
   const dt = Math.min(40, t - last) / 16.6;
   last = t;
+  Chests.update(performance.now());
   update(dt);
   draw(t);
   requestAnimationFrame(loop);
@@ -378,7 +527,7 @@ $('btn-start').onclick = async () => {
   Sfx.coin();
   // Saludo de Duo (gesto de usuario ya realizado → TTS permitido)
   setTimeout(() => {
-    toast = { key: 'duo', line: 'Welcome to English Town! Talk to EDDY in the park. ⭐', until: performance.now() + 5000 };
+    npcToast('duo', 'Welcome to English Town! Talk to EDDY in the park. ⭐', 5000);
     Speech.speak('Welcome to English Town! Find Eddy in the park to start your first adventure.', 'en-US');
   }, 400);
   requestAnimationFrame(loop);

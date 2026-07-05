@@ -22,7 +22,7 @@ de trabajo) **completamente en inglés nivel B2**.
 | **Listening con acentos variados** | 4 personajes con 4 acentos (🇺🇸 🇬🇧 🇦🇺 🇮🇳). En los ejercicios de listening **el texto está oculto**: el jugador debe comprender solo por audio. |
 | **Speaking obligatorio** | Ejercicios con micrófono: repetir frases modelo y **producción oral libre** (responder preguntas abiertas). Sin hablar no se avanza (el fallback escrito cuesta un corazón). |
 | **Vocabulario en contexto (como el mundo real)** | Palabras desconocidas aparecen subrayadas dentro de situaciones; el jugador deduce el significado por pistas contextuales — igual que el ejemplo del mapa con lodo y "water". |
-| **Motivación / adicción positiva** | XP, niveles, monedas, racha, corazones, misiones encadenadas, recompensas animadas y progreso persistente. |
+| **Motivación / adicción positiva** | XP, niveles con **rangos**, monedas, **gemas 💎**, racha, corazones, misiones encadenadas con **búsquedas de pistas en el mundo**, **cofres misteriosos aleatorios**, bonus sorpresa, **logros/insignias 🏆**, recompensas animadas y progreso persistente. |
 
 ### Público objetivo
 Estudiantes de inglés intermedio (B1 alto – B2), hispanohablantes
@@ -46,8 +46,12 @@ El juego transcurre en **English Town**, un pueblo con:
 | 📚 Biblioteca "LIBRARY" | Este (calle) | Misión 7 |
 | 🏥 Clínica "CLINIC" | Suroeste | Misión 8 |
 | 🏨 Hotel "HOTEL" | Sur | Misión 9 |
-| 🏖️ Playa con muelle | Costa sur | Misión 10 (final) |
+| 🏖️ Playa con muelle | Costa sur | Misión 10 |
+| 🏫 Escuela "SCHOOL" | Noreste lejano | Misión 11 |
+| 🌲 Bosque | Este | Búsqueda de la misión 11 |
+| 🚜 Granja "FARM" con campos | Sureste | Misión 12 (final) |
 | 🛣️ Calle con aceras | Franja central | Conexión entre zonas |
+| 🎁 Cofres misteriosos | Aleatorio (14 lugares) | Recompensas sorpresa |
 
 ### Personajes (NPCs)
 
@@ -63,7 +67,9 @@ El juego transcurre en **English Town**, un pueblo con:
 | **MAYA** | 🇬🇧 británico | Bibliotecaria | The Overdue Book |
 | **SAM** | 🇺🇸 americano | Doctora de la clínica | Under the Weather |
 | **FELIX** | 🇬🇧 británico | Conserje del hotel | The VIP Guest |
-| **CHLOE** | 🇦🇺 australiano | Socorrista de la playa | Beach Patrol (final) |
+| **CHLOE** | 🇦🇺 australiano | Socorrista de la playa | Beach Patrol |
+| **AMARA** | 🇮🇳 indio | Maestra de la escuela | Show and Tell |
+| **BO** | 🇺🇸 americano | Granjero | Harvest Festival (final) |
 
 - Un NPC con **⭐ flotante** tiene misión disponible.
 - Hablar con un NPC sin misión reproduce una **frase ambiental por voz**
@@ -136,7 +142,7 @@ Solo una **combina de forma natural** en inglés (collocation). Al acertar:
 Fallar cuesta 1 ❤️, como en los demás ejercicios de opciones.
 
 **Dónde aparecen:**
-1. **En las misiones** — cada una de las 5 misiones incluye 1 collocation
+1. **En las misiones** — cada una de las 12 misiones incluye 1 collocation
    temática integrada en la historia (p. ej. *freshly brewed coffee* en el café).
 2. **Collocation Gym 💪 (repetible)** — entrenamiento rápido de 5 collocations
    aleatorias de un banco de 24 (verbo+sustantivo, adjetivo+sustantivo,
@@ -144,6 +150,21 @@ Fallar cuesta 1 ❤️, como en los demás ejercicios de opciones.
    cada vez**, jugable sin límite. Se accede de dos formas:
    - botón **💪** en el HUD,
    - hablando con **Duo** cuando no tiene misión que darte.
+
+### 4.8 🔍 Búsqueda de pistas (`find`)
+El NPC te encarga **encontrar objetos reales por el mundo** (huellas, carteles,
+libros perdidos…). Al aceptar:
+1. El diálogo se **cierra** y los objetos aparecen en el mapa como emojis
+   flotantes con brillo dorado.
+2. El banner superior muestra el progreso (`🔍 … (1/3)`).
+3. Cada objeto se recoge acercándose y pulsando **E / 💬** (**+2 XP** por pista).
+4. Al recoger el último suena una fanfarria y hay que **volver con el NPC**,
+   que continúa la conversación justo después de la búsqueda.
+5. Si reabres el diálogo a mitad de búsqueda, verás la lista con ✔ en lo
+   ya encontrado.
+
+Hay **6 búsquedas** repartidas en M1, M6, M7, M10, M11 y M12: obligan a
+explorar el mundo y rompen el ritmo de "solo conversación".
 
 ---
 
@@ -165,10 +186,16 @@ Fallar cuesta 1 ❤️, como en los demás ejercicios de opciones.
 |---|---|
 | Ejercicio correcto | +5 |
 | Bonus por racha 🔥 ≥ 3 | +2 extra por ejercicio |
-| Completar misión | +30 a +80 según misión |
+| Recoger una pista 🔍 en el mundo | +2 |
+| Completar misión | +30 a +120 según misión (crecen con la historia) |
 | Collocation Gym 💪 (repetible) | +15 (+10 🪙) por sesión de 5 collocations |
+| Cofre misterioso 🎁 (a veces) | +10 + nivel×2 |
 
-**Nivel** = 1 + (XP ÷ 100). Se muestra en el HUD.
+**Nivel** = 1 + (XP ÷ 100). Se muestra en el HUD. Al subir de nivel:
+banner dorado con tu nuevo **rango** (Newcomer → Visitor → Explorer →
+Regular → Local → Tour Guide → Star Guide → Town Hero → Legend →
+**English Master**), **+nivel×10 🪙** (la recompensa crece con el progreso)
+y **+1 💎 cada 3 niveles**.
 
 ### Racha 🔥
 +1 por cada ejercicio correcto consecutivo; **se reinicia a 0 con cualquier
@@ -176,13 +203,43 @@ fallo**. A partir de 3 activa el bonus de XP y feedback especial
 ("¡Correcto! 🔥 Racha x5").
 
 ### Monedas 🪙
-Se otorgan al completar misiones (20–60). Reservadas para futuras tiendas
-de personalización (v2).
+Se otorgan al completar misiones (20–90), subir de nivel, en cofres y en
+bonus sorpresa. Reservadas para futuras tiendas de personalización (v2).
+
+### Gemas 💎
+Moneda **rara**: misiones avanzadas (`M9–M12`), cofres (12%), gema sorpresa
+al acertar (3%), jackpot y cada 3 niveles. Visibles en el HUD.
+
+### Recompensas sorpresa 🎲 (refuerzo variable)
+Nunca sabes cuándo caerá algo extra:
+- Al **acertar un ejercicio**: 15% de bonus de monedas (+3..8 🪙) y 3% de
+  gema sorpresa.
+- Al **completar una misión**: ~30% de "¡Botín extra!" (+10–30 🪙).
+- **Cofres misteriosos 🎁**: aparece uno en un lugar aleatorio del pueblo
+  (primer cofre a los ~20 s; tras abrirlo, otro en 45–120 s). Loot al azar
+  que **mejora con tu nivel**: monedas (55%), XP (20%), 💎 (12%), ❤️ (8%)
+  o **JACKPOT 🎰** (5%: +50 🪙 y +1 💎). Se abren con E/💬.
+
+### Búsqueda de pistas 🔍
+Varias misiones piden **encontrar objetos por el mundo** (p. ej. el cubo y
+la esponja de M1, las cajas de Raj, los materiales de la escuela o la
+cosecha de la granja). El diálogo se cierra, los objetos brillan flotando
+en el mapa, el banner muestra el progreso (n/total) y cada pista da +2 XP.
+Al encontrarlas todas, vuelves con el NPC y la conversación continúa sola.
+
+### Logros 🏆
+10 insignias visibles en el libro de misiones 📜 (bloqueadas = 🔒 "???"):
+Primeros pasos, En racha (racha 5), Imparable (racha 10), Detective
+(1 búsqueda), Cazatesoros (3 cofres), Brilla brilla (1 💎), Músculo verbal
+(3 sesiones de gym), Local de honor (nivel 5), Bolsillos llenos (200 🪙) y
+Leyenda del pueblo (historia completa). Cada logro dispara un toast dorado
+con fanfarria.
 
 ### Persistencia
-XP, monedas, corazones, racha y misiones completadas se guardan
-automáticamente en el dispositivo. El paso exacto de una misión en curso se
-conserva durante la sesión (si cierras el diálogo, se reanuda donde ibas).
+XP, monedas, gemas, corazones, racha, logros, contadores (cofres, búsquedas,
+gym) y misiones completadas se guardan automáticamente en el dispositivo.
+El paso exacto de una misión en curso se conserva durante la sesión (si
+cierras el diálogo, se reanuda donde ibas).
 
 ---
 
@@ -198,6 +255,7 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Contenido | Detalle |
 |---|---|
 | Vocabulario en contexto | *make out*, *rinse off*, *for good* |
+| Búsqueda 🔍 | Encontrar el cubo 🪣 y la esponja 🧽 por el parque |
 | Gramática B2 | Consejo con *If I were you, I'd…* |
 | Speaking | *"Could you hand me that bucket of water, please?"* |
 | Listening (texto oculto, AU) | Advertencia de Lin: verter despacio o la tinta se corre |
@@ -245,6 +303,7 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Contenido | Detalle |
 |---|---|
 | Vocabulario | *bargain*, *knock off*, *that comes to…* |
+| Búsqueda 🔍 | Encontrar las 3 cajas 📦 perdidas de Raj por la plaza |
 | Función comunicativa | Comprar con cantidades naturales (*half a kilo*, *a couple of*) |
 | Listening (IN) | Oferta: 3 mangos → 50 p de descuento |
 | Speaking | Aceptar el trato (*"That sounds like a great deal…"*) |
@@ -255,6 +314,7 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Contenido | Detalle |
 |---|---|
 | Vocabulario | *overdue*, *it slipped my mind*, *waive* |
+| Búsqueda 🔍 | Encontrar el libro 📖 y el marcapáginas 🔖 |
 | Pragmática B2 | Disculpa formal + promesa |
 | Listening (GB) | Multa condonada *provided* que devuelvas el libro el viernes |
 | Speaking | Agradecer y comprometerse (*by Friday*) |
@@ -271,7 +331,7 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Collocation | **take** medicine |
 | Speaking libre | Hábitos saludables |
 
-### M9 · The VIP Guest — Hotel · 🇬🇧 · +50 XP, +35 🪙
+### M9 · The VIP Guest — Hotel · 🇬🇧 · +50 XP, +35 🪙, +1 💎
 | Contenido | Detalle |
 |---|---|
 | Vocabulario | *run through*, *flawless*, *lift* (🇬🇧) |
@@ -281,21 +341,51 @@ Las misiones se desbloquean **en cadena** (⭐ disponible, 🔒 bloqueada,
 | Collocation | **make** a reservation |
 | Speaking libre | Describir el hotel perfecto |
 
-### M10 · Beach Patrol — Playa · 🇦🇺 · +90 XP, +70 🪙 (final)
-> Gran final: ayudas a la socorrista Chloe a vigilar la bahía.
+### M10 · Beach Patrol — Playa · 🇦🇺 · +90 XP, +70 🪙, +1 💎
+> Ayudas a la socorrista Chloe a vigilar la bahía. Al terminar, Amara
+> (la maestra) pregunta por ti…
 
 | Contenido | Detalle |
 |---|---|
 | Idiom B2 | *keep an eye on* |
+| Búsqueda 🔍 | Montar el puesto: bandera 🚩, salvavidas 🛟 (en el muelle) y botiquín ⛑️ |
 | Listening (AU) | Seguridad: *rip current* → nadar *parallel to the shore* |
 | Speaking | Advertir a un nadador (*swim between the flags*) |
 | Pragmática B2 | Consejo con tacto (*I'd avoid… apparently… on the way*) |
 | Collocation | **strong** current (vs. *heavy*) |
 | Speaking libre | Qué te gusta de la playa |
 
-**Total del contenido:** 10 misiones · 73 pasos · ~19 ejercicios de listening
-con texto oculto · 14+ de speaking · 20+ ítems de vocabulario B2 ·
-10 collocations embebidas + banco de 24 en el Gym.
+### M11 · Show and Tell — Escuela · 🇮🇳 · +60 XP, +40 🪙, +1 💎
+> Amara te pide ayuda para preparar la clase de *show and tell*.
+
+| Contenido | Detalle |
+|---|---|
+| Vocabulario | *show and tell*, *scattered all over* |
+| Búsqueda 🔍 | Recuperar la mochila 🎒, los lápices ✏️ y los libros 📚 por el bosque |
+| Listening (IN) | Orden de adjetivos (*a beautiful little wooden box*) |
+| Gramática B2 | Orden natural de adjetivos (opinión → tamaño → material) |
+| Speaking | Presentar un objeto (*This is my favourite…*) |
+| Collocation | **do** homework (vs. *make*) |
+| Speaking libre | Tu asignatura favorita |
+
+### M12 · Harvest Festival — Granja · 🇺🇸 · +120 XP, +90 🪙, +2 💎 (final)
+> Gran final: el festival de la cosecha de Bo. La misión más generosa
+> del juego.
+
+| Contenido | Detalle |
+|---|---|
+| Idiom B2 | *running behind schedule* |
+| Búsqueda 🔍 | Recoger la cosecha: 🥕 🍎 🌽 🥚 por los campos |
+| Listening (US) | Hora del *hayride*: *a quarter to seven* |
+| Pragmática B2 | Invitación formal (*Would you care to…?*) |
+| Speaking | *"I wouldn't miss it for the world!"* |
+| Collocation | **a huge** success |
+| Speaking libre | Describir el festival perfecto → 🏆 |
+
+**Total del contenido:** 12 misiones · 104 pasos · 6 búsquedas de pistas ·
+~21 ejercicios de listening con texto oculto · 16+ de speaking ·
+24+ ítems de vocabulario B2 · 12 collocations embebidas + banco de 24 en
+el Gym.
 
 ---
 
@@ -315,7 +405,8 @@ Conversación (panel inferior estilo chat)
 Recompensa 🎉 (+XP, +monedas, nivel) → "Nueva misión desbloqueada"
    │
    ▼
-…repite hasta M10 (Beach Patrol) → pantalla final "¡AVENTURA COMPLETADA!" 🏆
+…repite hasta M12 (Harvest Festival) → pantalla final "¡AVENTURA COMPLETADA!" 🏆
+   (por el camino: cofres 🎁, pistas 🔍, logros 🏆 y subidas de rango 🏅)
 ```
 
 Estados especiales:
@@ -372,8 +463,18 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
    mismo paso (dentro de la misma sesión).
 9. En móvil: D-pad y botón 💬 visibles y funcionales.
 10. Tras completar M5 (Big Interview), RAJ muestra ⭐ en el mercado y se
-    abre el segundo arco (M6→M10) por los nuevos distritos.
-11. Tras completar M10 (Beach Patrol) se muestra "¡AVENTURA COMPLETADA!".
+    abre el segundo arco (M6→M12) por los nuevos distritos (mercado,
+    biblioteca, clínica, hotel, playa, escuela, granja).
+11. En los pasos `find` el diálogo se cierra, los objetos brillan en el
+    mapa, se recogen con E/💬 (+2 XP) y al completar la lista el NPC
+    reanuda la conversación en el paso siguiente.
+12. Cada cierto tiempo aparece un cofre 🎁 en el mundo; abrirlo da un
+    botín aleatorio (🪙 / XP / 💎 / ❤️ / jackpot) que escala con el nivel.
+13. Subir de nivel muestra el banner dorado con el rango 🏅 y otorga
+    `nivel×10` 🪙 (+1 💎 cada 3 niveles).
+14. Los logros 🏆 se desbloquean al cumplir su condición y se ven en 📜
+    (los bloqueados aparecen como 🔒 "???").
+15. Tras completar M12 (Harvest Festival) se muestra "¡AVENTURA COMPLETADA!".
 
 ---
 
@@ -383,6 +484,7 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 - 🔁 Modo "repaso de errores" (SRS de los ítems fallados).
 - 🐢 Botón de audio lento en listening.
 - 🗓️ Racha diaria (días consecutivos) además de la racha por respuesta.
-- 🏆 Logros (ej. "Entendiste 10 audios australianos").
+- 🏆 Más logros temáticos (ej. "Entendiste 10 audios australianos") —
+  el sistema base de logros ya existe (10 insignias).
 - 🌍 Más acentos (Escocia, Sudáfrica, Irlanda).
 - 🎙️ Feedback de pronunciación por fonema (si se integra un servicio externo).

@@ -146,9 +146,10 @@ Detalles de implementación:
 
 ### 3.1 Mapa (`MAP_ROWS`)
 
-Tilemap ASCII de **34×30** celdas (1 carácter = 1 tile de 48 px).
-Distritos: parque + café + **mercado** (norte), cine + **biblioteca** (calle),
-**clínica** + **hotel** (sur) y **playa con muelle** (costa inferior).
+Tilemap ASCII de **44×30** celdas (1 carácter = 1 tile de 48 px).
+Distritos: parque + café + **mercado** + **escuela** (norte), **bosque** (este),
+cine + **biblioteca** (calle), **clínica** + **hotel** (sur),
+**granja con campos** (sureste) y **playa con muelle** (costa inferior).
 
 | Carácter | Tile | ¿Sólido? |
 |---|---|---|
@@ -160,7 +161,7 @@ Distritos: parque + café + **mercado** (norte), cine + **biblioteca** (calle),
 | `A` | Arena de playa | No |
 | `P` | Muelle de madera (sobre agua) | No |
 | `#` | Muro de edificio | Sí |
-| `a-z` | Letra de letrero (cafe/cinema/stop/market/library/clinic/hotel) | Sí |
+| `a-z` | Letra de letrero (cafe/cinema/stop/market/library/clinic/hotel/school/farm) | Sí |
 | `T` | Árbol | Sí |
 | `W` | Agua (estanque / mar) | Sí |
 | `F` | Fuente | Sí |
@@ -183,10 +184,11 @@ Distritos: parque + café + **mercado** (norte), cine + **biblioteca** (calle),
 `x, y` en coordenadas de tile. El acento del NPC define el `lang` del TTS
 y del ASR durante sus pasos.
 
-**11 NPCs**: lin 🇦🇺, eddy 🇦🇺, zari 🇺🇸 (café), oscar 🇬🇧 (cine),
+**13 NPCs**: lin 🇦🇺, eddy 🇦🇺, zari 🇺🇸 (café), oscar 🇬🇧 (cine),
 priya 🇮🇳 (turista), duo 🇺🇸 (entrevistador + gym), raj 🇮🇳 (mercado),
 maya 🇬🇧 (biblioteca), sam 🇺🇸 (clínica), felix 🇬🇧 (hotel),
-chloe 🇦🇺 (socorrista de playa). Cada uno tiene su `IDLE_LINES[key]`.
+chloe 🇦🇺 (socorrista de playa), **amara 🇮🇳 (maestra de la escuela)** y
+**bo 🇺🇸 (granjero)**. Cada uno tiene su `IDLE_LINES[key]`.
 
 ### 3.3 Misiones (`QUESTS`)
 
@@ -197,6 +199,7 @@ chloe 🇦🇺 (socorrista de playa). Cada uno tiene su `IDLE_LINES[key]`.
   requires: 'muddy-map',  // gating: misión previa obligatoria (opcional)
   title, titleEs,
   xp, coins,              // recompensa al completar
+  gem,                    // opcional: gemas 💎 extra al completar
   steps: [ ... ]          // secuencia lineal de pasos
 }
 ```
@@ -212,6 +215,7 @@ chloe 🇦🇺 (socorrista de playa). Cada uno tiene su `IDLE_LINES[key]`.
 | `speak` | `say`, `expected[]`, `prompt`, `hint?` | Repetir frase por micrófono; evaluación difusa. |
 | `speak-free` | `prompt`, `keywords[]`, `needed`, `sample` | Producción oral libre validada por keywords. |
 | `colloc` | `s` (frase con `___`), `w[]` (opciones), `ok` (correcta), `explain` | Gap-fill de **collocations**: elegir la palabra que combina naturalmente. Al acertar se rellena el hueco y se reproduce la frase completa por TTS. |
+| `find` | `npcText`, `prompt`, `items[]` = `{id, emoji, name, x, y}` | **Búsqueda de pistas en el mundo**: el diálogo se cierra y los objetos aparecen flotando en el mapa (coordenadas de tile). El jugador los recoge con E/💬 (`Hunt`, game.js). Al recoger el último, la misión avanza sola al siguiente paso y se avisa con un toast "vuelve con el NPC". Reabrir el diálogo a mitad muestra la lista con los ya encontrados ✔. |
 
 Convenciones:
 - `options[]` = `{ t: 'texto', ok: bool }` — se barajan al renderizar.
@@ -227,7 +231,7 @@ Array de 24 ítems B2 con el mismo contrato que un paso `colloc`
 (make/do/take, heavy rain, strong coffee, adverbio + adjetivo…).
 
 Se consume desde dos lugares:
-1. **Misiones**: las 10 quests incluyen 1 paso `colloc` temático embebido.
+1. **Misiones**: las 12 quests incluyen 1 paso `colloc` temático embebido.
 2. **Collocation Gym** (`Dialog.buildGymQuest()` en ui.js): misión sintética
    `{ id: 'colloc-gym', repeatable: true, xp: 15, coins: 10 }` con 1 paso `info`
    (Duo) + 5 ítems aleatorios del banco. `repeatable: true` hace que
@@ -238,6 +242,15 @@ Se consume desde dos lugares:
    Si el jugador cierra el gym a medias, la sesión se reutiliza
    (`Dialog.gymQuest` + `Dialog.progress['colloc-gym']`) para no mezclar sets.
 
+### 3.y Datos del sistema de recompensas (data.js)
+
+- **`RANKS`** (10): título de rango por nivel (`Newcomer` → `English Master`);
+  `State.rank` = `RANKS[min(level−1, 9)]`.
+- **`CHEST_SPOTS`** (14): coordenadas transitables donde pueden aparecer los
+  cofres misteriosos 🎁 (consumidas por `Chests`, game.js).
+- **`BADGES`** (10): logros `{id, emoji, name, desc}` — misiones, rachas,
+  búsquedas, cofres, gemas, gym, nivel, monedas y final de historia.
+
 ---
 
 ## 4. UI y motor de ejercicios — `js/ui.js`
@@ -245,11 +258,13 @@ Se consume desde dos lugares:
 ### 4.1 Estado persistente (`State` — ui.js:8)
 
 ```js
-{ xp, coins, streak, hearts, done: {questId: true} }
+{ xp, coins, streak, hearts, gems, done: {questId: true},
+  badges: {badgeId: true}, chestsOpened, huntsDone, gymCount }
 ```
 - Persistencia en `localStorage` bajo la clave **`eta-save`**
   (auto-guardado en cada `updateHUD`).
-- `level` es un getter derivado: `floor(xp / 100) + 1`.
+- `level` es un getter derivado: `floor(xp / 100) + 1`;
+  `rank` deriva de `RANKS` según el nivel.
 - Al cargar, si `hearts ≤ 0` se restauran a 5.
 
 ### 4.2 Audio de feedback (`Sfx` — ui.js:28)
@@ -266,8 +281,19 @@ tras el primer gesto del usuario (requisito de autoplay de los navegadores).
 | Racha +1 por acierto; se reinicia a 0 al fallar | `onCorrect` / `loseHeart` |
 | −1 ❤️ por fallo en `vocab`/`choice`/`listen`, por respuesta escrita incorrecta y por usar el fallback de teclado | `loseHeart` (ui.js:72) |
 | 0 ❤️ → overlay *game over* con recarga | `#gameover-overlay` |
-| Recompensa de misión: XP + monedas + fanfarria | `Dialog.completeQuest` (ui.js:382) |
+| Recompensa de misión: XP + monedas (+💎 si `q.gem`) + fanfarria | `Dialog.completeQuest` |
 | Animación de XP flotante | `gainXP` crea un `div.float-xp` efímero |
+
+**Motivación por recompensas** (aleatorias / crecientes / diversas):
+
+| Mecánica | Implementación |
+|---|---|
+| 🎲 Bonus sorpresa al acertar: 15% → +3..8 🪙, 3% → +1 💎 | `Dialog.onCorrect` |
+| 🎲 Botín extra al completar misión (~30%, 10–30 🪙) | `Dialog.completeQuest` |
+| 🎁 Cofres misteriosos: aparición aleatoria (45–120 s) y loot ponderado que **escala con el nivel** (monedas / XP / 💎 / ❤️ / jackpot 5%) | `Chests` (game.js) |
+| 🏅 Subida de nivel: banner con **rango** (`RANKS`), +nivel×10 🪙 y +1 💎 cada 3 niveles | `onLevelUp` (ui.js) |
+| 🏆 Logros/insignias con toast dorado; grid en el libro de misiones | `awardBadge` / `checkBadges` / `renderQuestLog` |
+| 💎 Gemas: moneda rara (misiones finales, cofres, sorpresas, hitos de nivel) | `State.gems` + `#hud-gems` |
 
 ### 4.4 `Dialog` — máquina de estados de conversación (ui.js:107)
 
@@ -332,19 +358,36 @@ start(quest) ──► renderStep() ──► [interacción del usuario]
   dispositivos con puntero fino.
 - Clic/tap en el canvas ≡ interactuar con el NPC más cercano.
 
-### 5.4 Interacción con NPCs
+### 5.4 Interacción (cofres → pistas → NPCs)
 
-- `nearestNPC` (game.js:76): NPC a < 1.9 tiles del jugador.
-- `questForNPC`: primera misión del NPC con `questAvailable(q)`
-  (no completada + prerrequisito cumplido) → inicia `Dialog.start(quest)`.
-- Sin misión → *toast* (burbuja en canvas) + frase ambiental por TTS con el
-  acento del NPC (`IDLE_LINES`).
+`tryInteract` resuelve por prioridad:
+1. **Cofre** a < 1.25 tiles → `Chests.open()` (loot aleatorio).
+2. **Pista de búsqueda** a < 1.25 tiles → `Hunt.collect(item)`.
+3. **NPC** (`nearestNPC`, < 1.9 tiles): con misión disponible →
+   `Dialog.start(quest)`; Duo sin misión → gym; resto → *toast* + frase
+   ambiental por TTS (`IDLE_LINES`).
+
+El hint inferior (`#interact-hint`) refleja la misma prioridad
+(🎁 abrir / 🔍 recoger / ⭐ misión / 💪 gym / saludar).
+
+- **`Hunt`** (game.js): estado de la búsqueda activa (`{questId, npcKey,
+  stepIndex, items[]}`). Dibuja los objetos como emojis flotantes con halo,
+  actualiza el banner de misión (`🔍 prompt (n/total)`), da +2 XP por objeto
+  y, al completar, escribe `Dialog.progress[questId] = stepIndex + 1` para
+  que la conversación se reanude ya avanzada.
+- **`Chests`** (game.js): un cofre 🎁 como máximo; primer spawn ~20 s tras
+  el arranque, respawn aleatorio 45–120 s tras abrirse, en una posición
+  aleatoria de `CHEST_SPOTS`.
+- Las burbujas *toast* usan **coordenadas de mundo** (`worldToast(wx, wy,
+  line)` / `npcToast(key, line)`), lo que permite anclar mensajes a objetos,
+  cofres o NPCs.
 
 ### 5.5 Bucle principal
 
 ```js
 requestAnimationFrame(loop)   // iniciado al pulsar JUGAR
 loop(t):  dt = clamp(t - last) / 16.6   // normalizado a "frames de 60fps"
+          Chests.update(now)             // spawn de cofres por temporizador
           update(dt)                     // pausado si Dialog.open
           draw(t)
 ```
@@ -386,7 +429,7 @@ frase en `IDLE_LINES` y, si aporta acento nuevo, lista de voces en
 (ui.js:187) + su función `renderX`; reutilizar `onCorrect`/`loseHeart`
 para mantener la economía del juego.
 
-**Modificar el mapa:** editar `MAP_ROWS` respetando 34 columnas
+**Modificar el mapa:** editar `MAP_ROWS` respetando 44 columnas
 (o ajustar libremente: `MAP_W/MAP_H` se derivan). Validar que los NPCs
 queden en tiles transitables.
 
