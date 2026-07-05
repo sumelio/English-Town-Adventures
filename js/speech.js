@@ -59,16 +59,25 @@ const Speech = (() => {
   /* Habla un texto con el acento indicado. Devuelve una promesa.
      Si hay un proveedor de voz IA configurado (⚙️), lo usa;
      ante cualquier error hace fallback a la voz del navegador. */
+  let lastSpeak = Promise.resolve();   // promesa del audio en curso
+
   function speak(text, lang = 'en-US', rate = 0.92) {
+    let p;
     if (window.AIVoice && AIVoice.enabled()) {
       if (synth) synth.cancel();
-      return AIVoice.speak(text, lang).catch(err => {
+      p = AIVoice.speak(text, lang).catch(err => {
         console.warn('[AIVoice] fallback a voz del navegador:', err.message || err);
         return speakLocal(text, lang, rate);
       });
+    } else {
+      p = speakLocal(text, lang, rate);
     }
-    return speakLocal(text, lang, rate);
+    lastSpeak = p;
+    return p;
   }
+
+  /* Espera a que termine el audio actual (resuelta al instante si no hay). */
+  function wait() { return lastSpeak; }
 
   function stop() {
     if (synth) synth.cancel();
@@ -198,5 +207,5 @@ const Speech = (() => {
     return false;
   }
 
-  return { speak, stop, listen, stopListening, evaluate, hasKeywords, supported };
+  return { speak, wait, stop, listen, stopListening, evaluate, hasKeywords, supported };
 })();

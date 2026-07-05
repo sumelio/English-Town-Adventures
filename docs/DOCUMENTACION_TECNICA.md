@@ -308,6 +308,12 @@ start(quest) ──► renderStep() ──► [interacción del usuario]
 - `progress` (en memoria) guarda el índice de paso por misión: si el jugador
   cierra la conversación, **reanuda donde iba** al volver a hablar con el NPC.
   Se borra al completar (`completeQuest`).
+- **Avance sin cortar el audio**: `onCorrect` no avanza con un timer fijo;
+  tras el mínimo de lectura (1,6 s / 2 s con sorpresa) espera a
+  `Speech.wait()` — promesa del audio TTS en curso — antes de `next()`
+  (+350 ms de respiro, con *safety timeout* de 12 s por si el TTS se
+  cuelga, y guard de quest/paso/diálogo abierto por si el jugador cerró).
+  Así ningún mensaje hablado se corta al pasar al siguiente paso.
 - `setNpcLine` (ui.js:133) fija badge/acento del hablante, renderiza el texto
   (u oculta para `listen`) y dispara el TTS automáticamente. `lastText` /
   `lastAccent` alimentan el botón 🔊 *replay*.

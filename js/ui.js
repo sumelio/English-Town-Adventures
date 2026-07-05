@@ -268,7 +268,16 @@ const Dialog = {
       (State.streak >= 3 ? `¡Correcto! 🔥 Racha x${State.streak}` : '¡Correcto!') + surprise,
       explain);
     checkBadges();
-    setTimeout(() => this.next(), surprise ? 2000 : 1600);
+    // Avanza tras un mínimo de lectura Y cuando el audio en curso termine
+    // (así nunca se corta un mensaje hablado a mitad).
+    const q = this.quest, idx = this.stepIndex;
+    setTimeout(() => {
+      const safety = new Promise(r => setTimeout(r, 12000)); // por si el TTS se cuelga
+      Promise.race([Speech.wait(), safety]).then(() => {
+        if (!this.open || this.quest !== q || this.stepIndex !== idx) return;
+        setTimeout(() => this.next(), 350);
+      });
+    }, surprise ? 2000 : 1600);
   },
 
   /* ─────────── Render por tipo de paso ─────────── */
