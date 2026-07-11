@@ -39,7 +39,14 @@ mario_3d/
 │                            #   guía de reglas estática (9 .help-sec) abierta
 │                            #   desde #btn-help-start (portada) o #btn-help
 │                            #   (HUD) y cerrada con #btn-close-help (ui.js)
-├── css/style.css            # Tema visual estilo Duolingo
+├── css/style.css            # Tema visual estilo Duolingo + responsive móvil:
+│                            #   @media ≤640px — HUD con flex-wrap y botones
+│                            #   agrupados en #hud-actions (2ª fila propia),
+│                            #   #quest-banner top:84px (bajo el HUD de 2 filas),
+│                            #   diálogo/overlays compactos, 100dvh y
+│                            #   env(safe-area-inset-bottom); @media ≤360px extra.
+│                            #   #dialog-box va CENTRADO en pantalla (overlay
+│                            #   flex center, radios completos), no bottom-sheet
 ├── js/
 │   ├── aivoice.js           # Voz IA por API (OpenAI/Google/ElevenLabs) + panel ⚙️
 │   ├── speech.js            # Módulo Speech (IIFE): TTS, ASR, scoring

@@ -431,7 +431,7 @@ Pantalla de inicio ▶ JUGAR
 Mundo abierto — Duo da la bienvenida por voz y señala la primera misión
    │  explorar → acercarse a NPC con ⭐
    ▼
-Conversación (panel inferior estilo chat)
+Conversación (ventana centrada en pantalla, estilo chat)
    │  pasos: info → vocab → choice → listen → speak → speak-free → colloc…
    │  feedback inmediato ✅/❌ + explicación gramatical breve
    ▼
@@ -517,6 +517,10 @@ pantalla de inicio ("⚙️ Voz IA (API)") y desde el HUD del juego.
 18. "❓ Cómo jugar" (portada) y ❓ (HUD) abren la guía de reglas con sus
     9 secciones (objetivo, controles, misiones, vidas, XP, economía,
     modos repetibles, logros, consejos); "¡Entendido!" la cierra.
+19. En móvil (≤ 640px) el HUD se muestra en 2 filas ordenadas (contadores
+    arriba, botones abajo) sin desborde horizontal; el banner de misión
+    aparece por debajo del HUD sin solaparse; el diálogo, los overlays y
+    los banners caben en el ancho de pantalla (probado a 375px y 360px).
 
 ---
 
