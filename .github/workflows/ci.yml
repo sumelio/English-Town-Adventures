@@ -1,0 +1,67 @@
+# ══════════════════════════════════════════════════════════════
+# CI — English Town Adventures (Fase 5)
+# Pipeline: typecheck → lint → unit → e2e (Playwright) → build.
+# La e2e es el CONTRATO de paridad del juego (18 tests, desktop +
+# mobile); si algo rompe el DOM que esperan los tests, el PR falla.
+# npm ci lleva --legacy-peer-deps por el peer range de
+# typescript-eslint (<6.1) frente a TS moderno (ver package.json).
+# ══════════════════════════════════════════════════════════════
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    name: typecheck + lint + unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+
+  e2e:
+    name: e2e Playwright (contrato de paridad)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      # playwright.config.js usa channel:'chrome' (mismo navegador que en local)
+      - run: npx playwright install --with-deps chrome
+      - run: npx playwright test
+      - name: Subir report si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
+
+  build:
+    name: build de producción
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --legacy-peer-deps
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7

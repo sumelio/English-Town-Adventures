@@ -1,13 +1,20 @@
 /* ══════════════════════════════════════════════════════════════
-   game.js — Motor del mundo 2D: mapa, jugador, NPCs, cámara
+   game.ts — Motor del mundo 2D: mapa, jugador, NPCs, cámara
    ══════════════════════════════════════════════════════════════ */
+import { Speech } from './speech';
+import { MAP_ROWS, NPCS, QUESTS, questsReady, IDLE_LINES, CHEST_SPOTS } from './data';
+import { $, State, Sfx, Dialog, updateHUD, gainXP, checkBadges, questAvailable } from './ui';
+import { bridge } from './bridge';
+import { ui } from './store/uiStore';
+import type { NpcKey, FindItem, ChestSpot, HuntSystem } from './types';
 
-const TILE = 48;
+export const TILE = 48;
 const MAP_W = MAP_ROWS[0].length;
 const MAP_H = MAP_ROWS.length;
 
-const canvas = $('game-canvas');
-const ctx = canvas.getContext('2d');
+/* El canvas lo renderiza GameScreen.tsx (Fase 4); se enlaza en initGame() */
+let canvas!: HTMLCanvasElement;
+let ctx!: CanvasRenderingContext2D;
 
 function resize() {
   canvas.width = window.innerWidth * devicePixelRatio;
@@ -16,32 +23,30 @@ function resize() {
   canvas.style.height = window.innerHeight + 'px';
   ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
 }
-window.addEventListener('resize', resize);
-resize();
 
 /* ─────────── Jugador ─────────── */
-const player = {
+export const player = {
   x: 12.5 * TILE, y: 9.5 * TILE,
   speed: 3.1, dir: 'down', moving: false, anim: 0,
 };
 
-function tileAt(tx, ty) {
+function tileAt(tx: number, ty: number) {
   if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return ' ';
   return MAP_ROWS[ty][tx];
 }
-function isSolid(tx, ty) {
+function isSolid(tx: number, ty: number) {
   const ch = tileAt(tx, ty);
   return !'GRS.dAP'.includes(ch); // sólidos: #, T, W, F, B, letreros y borde
 }
-const isBuilding = ch => ch === '#' || (/[a-z]/.test(ch) && ch !== 'd');
+const isBuilding = (ch: string) => ch === '#' || (/[a-z]/.test(ch) && ch !== 'd');
 
-function canMoveTo(px, py) {
+function canMoveTo(px: number, py: number) {
   const r = 13; // radio de colisión
   for (const [ox, oy] of [[-r, -4], [r, -4], [-r, r], [r, r]]) {
     if (isSolid(Math.floor((px + ox) / TILE), Math.floor((py + oy) / TILE))) return false;
   }
   // colisión con NPCs
-  for (const key in NPCS) {
+  for (const key of Object.keys(NPCS) as NpcKey[]) {
     const n = NPCS[key];
     const nx = (n.x + .5) * TILE, ny = (n.y + .5) * TILE;
     if (Math.hypot(px - nx, py - ny) < 26) return false;
@@ -50,7 +55,7 @@ function canMoveTo(px, py) {
 }
 
 /* ─────────── Entrada ─────────── */
-const keys = {};
+const keys: Record<string, boolean> = {};
 window.addEventListener('keydown', e => {
   if (Dialog.open) return;
   keys[e.key.toLowerCase()] = true;
@@ -58,24 +63,10 @@ window.addEventListener('keydown', e => {
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-// Controles táctiles
-document.querySelectorAll('#dpad button').forEach(b => {
-  const dir = b.dataset.dir;
-  const map = { up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright' };
-  const on = e => { e.preventDefault(); keys[map[dir]] = true; };
-  const off = e => { e.preventDefault(); keys[map[dir]] = false; };
-  b.addEventListener('touchstart', on); b.addEventListener('touchend', off);
-  b.addEventListener('mousedown', on); b.addEventListener('mouseup', off);
-});
-$('btn-action').addEventListener('click', () => tryInteract());
-
-// Tocar un NPC cercano también interactúa
-canvas.addEventListener('click', () => { if (!Dialog.open) tryInteract(); });
-
 /* ─────────── Interacción con NPCs ─────────── */
 function nearestNPC() {
-  let best = null, bestD = 1.9 * TILE;
-  for (const key in NPCS) {
+  let best: NpcKey | null = null, bestD = 1.9 * TILE;
+  for (const key of Object.keys(NPCS) as NpcKey[]) {
     const n = NPCS[key];
     const d = Math.hypot(player.x - (n.x + .5) * TILE, player.y - (n.y + .5) * TILE);
     if (d < bestD) { bestD = d; best = key; }
@@ -83,21 +74,21 @@ function nearestNPC() {
   return best;
 }
 
-function questForNPC(key) {
+function questForNPC(key: NpcKey) {
   return QUESTS.find(q => q.npc === key && questAvailable(q));
 }
 
-let toast = null; // burbuja flotante {wx, wy, line, until} en coords de mundo
-function worldToast(wx, wy, line, ms = 3500) {
+let toast: { wx: number; wy: number; line: string; until: number } | null = null; // burbuja flotante en coords de mundo
+function worldToast(wx: number, wy: number, line: string, ms = 3500) {
   toast = { wx, wy, line, until: performance.now() + ms };
 }
-function npcToast(key, line, ms = 3500) {
+function npcToast(key: NpcKey, line: string, ms = 3500) {
   const n = NPCS[key];
   worldToast((n.x + .5) * TILE, (n.y + .5) * TILE - 66, line, ms);
 }
 
 /* ─────────── Búsqueda de pistas (pasos 'find') ─────────── */
-const Hunt = {
+export const Hunt: HuntSystem = {
   active: null, // { questId, npcKey, stepIndex, prompt, items:[{…, found}] }
   start(quest, step, stepIndex) {
     this.active = {
@@ -107,16 +98,14 @@ const Hunt = {
     };
     this.updateBanner();
   },
-  found() { return this.active.items.filter(i => i.found).length; },
+  found() { return this.active!.items.filter(i => i.found).length; },
   updateBanner() {
     if (!this.active) return;
-    $('quest-banner').classList.remove('hidden');
-    $('quest-banner-title').textContent =
-      `🔍 ${this.active.prompt} (${this.found()}/${this.active.items.length})`;
+    ui().setBanner(`🔍 ${this.active.prompt} (${this.found()}/${this.active.items.length})`);
   },
   itemNear() {
     if (!this.active) return null;
-    let best = null, bestD = 1.25 * TILE;
+    let best: FindItem | null = null, bestD = 1.25 * TILE;
     for (const it of this.active.items) {
       if (it.found) continue;
       const d = Math.hypot(player.x - (it.x + .5) * TILE, player.y - (it.y + .5) * TILE);
@@ -125,7 +114,7 @@ const Hunt = {
     return best;
   },
   collect(it) {
-    const a = this.active;
+    const a = this.active!;
     it.found = true;
     Sfx.coin();
     gainXP(2);
@@ -140,18 +129,19 @@ const Hunt = {
       State.save();
       Sfx.fanfare();
       worldToast(wx, wy, `🎉 ¡Todo encontrado! Vuelve con ${NPCS[a.npcKey].name} ⭐`, 5000);
-      $('quest-banner-title').textContent = `⭐ Vuelve con ${NPCS[a.npcKey].name} para continuar`;
+      ui().setBanner(`⭐ Vuelve con ${NPCS[a.npcKey].name} para continuar`);
       this.active = null;
       checkBadges();
     }
   },
 };
+bridge.hunt = Hunt;   // registro para ui.ts (evita ciclo con TDZ)
 
 /* ─────────── Cofres misteriosos (recompensa aleatoria) ─────────── */
-const Chests = {
-  current: null,
+export const Chests = {
+  current: null as ChestSpot | null,
   nextAt: performance.now() + 20000, // primer cofre a los ~20 s
-  update(now) {
+  update(now: number) {
     if (!this.current && now >= this.nextAt) {
       this.current = CHEST_SPOTS[Math.floor(Math.random() * CHEST_SPOTS.length)];
     }
@@ -162,13 +152,13 @@ const Chests = {
     return Math.hypot(player.x - (c.x + .5) * TILE, player.y - (c.y + .5) * TILE) < 1.25 * TILE;
   },
   open() {
-    const c = this.current;
+    const c = this.current!;
     this.current = null;
     this.nextAt = performance.now() + 45000 + Math.random() * 75000; // 45–120 s
     State.chestsOpened++;
     const wx = (c.x + .5) * TILE, wy = (c.y + .5) * TILE - 44;
     const roll = Math.random(), lv = State.level;
-    let line;
+    let line: string;
     if (roll < .55) {          // monedas (escala con nivel)
       const n = 5 + Math.floor(Math.random() * 10) + lv * 2;
       State.coins += n; line = `+${n} 🪙`;
@@ -195,7 +185,7 @@ const Chests = {
   },
 };
 
-function tryInteract() {
+export function tryInteract() {
   // 1) Cofre misterioso
   if (Chests.near()) { Chests.open(); return; }
   // 2) Pista de búsqueda
@@ -218,7 +208,7 @@ function tryInteract() {
 }
 
 /* ─────────── Actualización ─────────── */
-function update(dt) {
+function update(dt: number) {
   if (Dialog.open) {
     player.moving = false;
     $('interact-hint').classList.add('hidden');
@@ -270,7 +260,7 @@ const COLORS = {
   sandA: '#f6d78a', sandB: '#f1cf7b',
 };
 
-function drawTile(ch, tx, ty, sx, sy, t) {
+function drawTile(ch: string, tx: number, ty: number, sx: number, sy: number, t: number) {
   const checker = (tx + ty) % 2 === 0;
   switch (ch) {
     case 'G':
@@ -379,7 +369,8 @@ function drawTile(ch, tx, ty, sx, sy, t) {
   }
 }
 
-function drawCharacter(x, y, color, opts = {}) {
+function drawCharacter(x: number, y: number, color: string,
+                       opts: { bob?: number; isPlayer?: boolean; name?: string; marker?: boolean; t?: number } = {}) {
   const { bob = 0, isPlayer = false, name = '', marker = false, t = 0 } = opts;
   const by = y + bob;
   // sombra
@@ -430,7 +421,7 @@ function drawCharacter(x, y, color, opts = {}) {
   }
 }
 
-function draw(t) {
+function draw(t: number) {
   const vw = window.innerWidth, vh = window.innerHeight;
   // cámara
   let camX = player.x - vw / 2, camY = player.y - vh / 2;
@@ -448,7 +439,8 @@ function draw(t) {
       drawTile(tileAt(tx, ty), tx, ty, tx * TILE - camX, ty * TILE - camY, t);
 
   // entidades ordenadas por Y (profundidad)
-  const ents = Object.keys(NPCS).map(k => ({
+  const ents: { k: string; y: number; draw: () => void }[] =
+    (Object.keys(NPCS) as NpcKey[]).map(k => ({
     k, y: (NPCS[k].y + .5) * TILE,
     draw: () => {
       const n = NPCS[k];
@@ -512,7 +504,7 @@ function draw(t) {
 
 /* ─────────── Bucle principal ─────────── */
 let last = performance.now();
-function loop(t) {
+function loop(t: number) {
   const dt = Math.min(40, t - last) / 16.6;
   last = t;
   Chests.update(performance.now());
@@ -521,12 +513,45 @@ function loop(t) {
   requestAnimationFrame(loop);
 }
 
-/* ─────────── Arranque ─────────── */
-$('btn-start').onclick = async () => {
+/* ─────────── Init (Fase 4) ───────────
+   Lo llama GameScreen.tsx al montar: el canvas y los controles
+   táctiles ya existen en el DOM que renderiza React. */
+let inited = false;
+export function initGame() {
+  if (inited) return;
+  inited = true;
+
+  canvas = $('game-canvas') as HTMLCanvasElement;
+  ctx = canvas.getContext('2d')!;
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Controles táctiles
+  document.querySelectorAll<HTMLButtonElement>('#dpad button').forEach(b => {
+    const dir = b.dataset.dir ?? '';
+    const map: Record<string, string> = { up: 'arrowup', down: 'arrowdown', left: 'arrowleft', right: 'arrowright' };
+    const on = (e: Event) => { e.preventDefault(); keys[map[dir]] = true; };
+    const off = (e: Event) => { e.preventDefault(); keys[map[dir]] = false; };
+    b.addEventListener('touchstart', on); b.addEventListener('touchend', off);
+    b.addEventListener('mousedown', on); b.addEventListener('mouseup', off);
+  });
+  $('btn-action').addEventListener('click', () => tryInteract());
+
+  // Tocar un NPC cercano también interactúa
+  canvas.addEventListener('click', () => { if (!Dialog.open) tryInteract(); });
+}
+
+/* ─────────── Arranque ───────────
+   Lo llama el botón ▶ JUGAR de StartScreen.tsx (Fase 4); la nota de
+   soporte de micro también vive allí. */
+export async function startGame() {
+  /* Fase 6: los chunks de misiones cargan en paralelo desde el boot;
+     esta barrera garantiza que al entrar al mundo QUESTS está completo
+     (estrellas ⭐, libro 📜 y e2e leen q.steps de forma síncrona). */
+  await questsReady;
   State.load();
   updateHUD();
-  $('start-screen').classList.add('hidden');
-  $('game-screen').classList.remove('hidden');
+  ui().setScreen('game');   // desmonta la portada y muestra juego + HUD
   resize();
   Sfx.coin();
   // Saludo de Duo (gesto de usuario ya realizado → TTS permitido)
@@ -535,8 +560,4 @@ $('btn-start').onclick = async () => {
     Speech.speak('Welcome to English Town! Find Eddy in the park to start your first adventure.', 'en-US');
   }, 400);
   requestAnimationFrame(loop);
-};
-
-if (!Speech.supported) {
-  $('mic-support-note').textContent = '⚠️ Tu navegador no soporta reconocimiento de voz. Los ejercicios de speaking se harán escribiendo. Usa Chrome para hablar 🎤';
 }

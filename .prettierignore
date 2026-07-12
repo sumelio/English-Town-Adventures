@@ -1,0 +1,13 @@
+# Build y deps
+dist/
+storybook-static/
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+
+# Estilo compacto deliberado (alineación manual): no reformatear en masa.
+# El TS/TSX se formatea al editarlo (lint-staged) solo si se desea a mano.
+src/content/
+css/
+docs/

@@ -19,12 +19,27 @@ html, body { height: 100%; overflow: hidden; background: #ddf4ff; color: var(--t
 .screen { position: fixed; inset: 0; }
 .hidden { display: none !important; }
 
+/* Capa React (Fase 4): overlays montados en #react-root sobre todo el
+   juego. El wrapper no captura clics; cada overlay hijo sí. */
+#react-root { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+#react-root > * { pointer-events: auto; }
+
 /* ══════════ Pantalla de inicio ══════════ */
 #start-screen {
   display: flex; align-items: center; justify-content: center;
   background:
     repeating-conic-gradient(#e3f3fd 0% 25%, #ffffff 0% 50%) 0 0 / 80px 80px;
 }
+
+/* Pantalla de error del ErrorBoundary (Fase 5): mismo look de portada */
+#error-screen {
+  position: fixed; inset: 0; z-index: 99;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    repeating-conic-gradient(#fdeaea 0% 25%, #ffffff 0% 50%) 0 0 / 80px 80px;
+}
+#error-screen h1 { color: var(--red, #e74c3c); }
+#error-screen .error-detail { opacity: .7; word-break: break-word; }
 .start-card {
   background: #fff; border: 2px solid #e5e5e5; border-radius: 24px;
   padding: 40px 48px; text-align: center; max-width: 420px; width: 92%;
