@@ -7,6 +7,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Speech } from '../../speech';
 import { Dialog, loseHeart } from '../../ui';
+import { immersionText } from '../../engine/immersion';
+import i18n from '../../i18n';
 import type { Step } from '../../types';
 
 /* ─────────── piezas compartidas ─────────── */
@@ -63,6 +65,9 @@ function useMicFlow() {
 
 /* ─────────── speak: repetir la frase ─────────── */
 export function SpeakStep({ step }: { step: Extract<Step, { type: 'speak' }> }) {
+  /* Modo inmersión 🇬🇧: la pista se muestra en inglés si la UI está en EN. */
+  const hint = immersionText(Dialog.quest?.id ?? '', Dialog.stepIndex,
+    'hint', i18n.language, step.hint);
   const [heard, setHeard] = useState(Speech.supported
     ? 'Toca el micrófono y di la frase'
     : 'Micrófono no disponible — escribe la frase');
@@ -108,7 +113,7 @@ export function SpeakStep({ step }: { step: Extract<Step, { type: 'speak' }> }) 
       <div className="speak-alt" id="speak-alt">
         {m.altOffered && !m.typing && <AltOffered onAccept={m.acceptTyping} />}
       </div>
-      {step.hint && <div className="speak-alt">💡 {step.hint}</div>}
+      {hint && <div className="speak-alt">💡 {hint}</div>}
       {m.typing &&
         <TypeAnswer check={txt => Speech.evaluate([txt], step.expected).score >= 0.7}
           onOk={finish} />}

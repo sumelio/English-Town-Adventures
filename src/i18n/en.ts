@@ -9,7 +9,9 @@ type Locale = typeof es;
 
 const en: Locale = {
   start: {
-    tagline: 'An RPG where you live in English.<br>Speak 🎤 · Listen 🎧 · Explore 🗺️ · Level B2',
+    pitch1: "Meow! I'm <b>Coco</b>, your guide cat 🐾",
+    pitch2: 'Come live in a town where <b>everything happens in English</b> 🗺️',
+    pitch3: 'Speak 🎤, listen 🎧 and earn XP, 🪙 & 💎 — B2 level',
     play: '▶ \u00a0PLAY',
     how: '❓ How to play',
     voice: '⚙️ AI Voice (API)',
@@ -19,6 +21,26 @@ const en: Locale = {
       us: 'Zari — American accent', gb: 'Oscar — British accent',
       au: 'Lin — Australian accent', in: 'Priya — Indian accent',
     },
+    profile: '👤 Player:',
+  },
+
+  profiles: {
+    title: '👤 Player profiles',
+    sub: 'Each profile keeps its own save on this device. You can also copy a <b>code</b> to continue on another device.',
+    guest: 'Guest',
+    active: '✓ playing',
+    play: 'Play',
+    newName: 'New profile name…',
+    create: '➕ Create profile',
+    confirmDelete: 'Delete the profile "{{name}}" and its save? This cannot be undone.',
+    exportBtn: '📤 My game code',
+    exportHint: 'Copy this code and paste it into "Import" on the other device:',
+    copied: '✅ Code copied to clipboard',
+    importBtn: '📥 Import',
+    importPlaceholder: 'Paste an ETA1.… code here',
+    importOk: '✅ Save imported as a new profile',
+    badCode: '❌ That code is not valid',
+    close: 'Close',
   },
 
   hud: {
@@ -43,6 +65,7 @@ const en: Locale = {
 
   dialog: {
     listenHidden: '🎧 Listen carefully… (text hidden — use 🔊 to repeat)',
+    showText: '👁 Show text',
     close: 'Leave the conversation',
     replay: 'Listen again',
   },
@@ -110,7 +133,7 @@ const en: Locale = {
       },
       {
         h: '💪📺 Endless practice',
-        html: '<ul><li><b>Collocation Gym 💪</b> (💪 button or talking to Duo): 5 natural word combinations — +15 XP and +10 🪙 each time.</li><li><b>Grammar Quiz Show 📺</b> (📺 button or talking to Amara): 8 random B2 questions — +25 XP and +20 🪙; perfect round = <b>+1 💎</b>.</li></ul>',
+        html: '<ul><li><b>Collocation Gym 💪</b> (💪 button or talking to Coco): 5 natural word combinations — +15 XP and +10 🪙 each time.</li><li><b>Grammar Quiz Show 📺</b> (📺 button or talking to Amara): 8 random B2 questions — +25 XP and +20 🪙; perfect round = <b>+1 💎</b>.</li></ul>',
       },
       {
         h: '🏆 Badges and progress',

@@ -46,7 +46,7 @@ test('Humo: el botón 💪 abre el Collocation Gym con 5 rondas', async ({ page 
   await H.startGame(page);
   await page.click('#btn-gym');
   await expect(page.locator('#quest-banner-title')).toContainText('Collocation Gym');
-  await expect(page.locator('#npc-badge')).toHaveText('DUO');
+  await expect(page.locator('#npc-badge')).toHaveText('COCO');
   await page.locator('#exercise-area button', { hasText: 'Continuar' }).click();
   for (let i = 0; i < 5; i++) {
     await expect(page.locator('.colloc-sentence')).toBeVisible();

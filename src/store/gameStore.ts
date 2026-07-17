@@ -19,6 +19,27 @@ export interface PlayerSave {
 }
 
 export const SAVE_KEY = 'eta-save';
+export const PROFILES_KEY = 'eta-profiles';
+
+/** Clave de guardado de un perfil. null = perfil por defecto (clave legada). */
+export function saveKeyFor(id: string | null): string {
+  return id ? `${SAVE_KEY}:${id}` : SAVE_KEY;
+}
+
+/** Clave activa según el registro de perfiles ('eta-profiles').
+    Sin registro (o corrupto) ⇒ clave legada ⇒ compat total con e2e y
+    partidas anteriores. Lector inline para evitar import circular con
+    profiles.ts (que sí importa de este módulo). */
+export function activeSaveKey(backend?: Backend): string {
+  const b = backend ??
+    (typeof localStorage !== 'undefined' ? localStorage : memoryBackend());
+  try {
+    const raw = b.getItem(PROFILES_KEY);
+    if (!raw) return SAVE_KEY;
+    const reg = JSON.parse(raw) as { current?: string | null };
+    return saveKeyFor(reg.current ?? null);
+  } catch { return SAVE_KEY; }
+}
 
 export const DEFAULT_SAVE: PlayerSave = {
   xp: 0, coins: 0, streak: 0, hearts: 5, gems: 0,
@@ -26,7 +47,7 @@ export const DEFAULT_SAVE: PlayerSave = {
   chestsOpened: 0, huntsDone: 0, gymCount: 0, quizCount: 0,
 };
 
-type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+export type Backend = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /** Backend en memoria: tests unitarios (node) y navegadores sin storage. */
 export function memoryBackend(): Backend {
@@ -63,13 +84,15 @@ export function rawStorage(backend: Backend): PersistStorage<PlayerSave> {
   };
 }
 
-export function createGameStore(backend?: Backend) {
+export function createGameStore(backend?: Backend, key: string = SAVE_KEY) {
   const b = backend ??
     (typeof localStorage !== 'undefined' ? localStorage : memoryBackend());
   return createStore<PlayerSave>()(
-    persist(() => ({ ...DEFAULT_SAVE }), { name: SAVE_KEY, storage: rawStorage(b) }),
+    persist(() => ({ ...DEFAULT_SAVE }), { name: key, storage: rawStorage(b) }),
   );
 }
 
-/* Store único de la app (hidrata síncronamente desde 'eta-save'). */
-export const gameStore = createGameStore();
+/* Store único de la app: hidrata síncronamente desde la clave del perfil
+   activo ('eta-save' o 'eta-save:<id>'). Cambiar de perfil = actualizar el
+   registro y location.reload() (profiles.ts). */
+export const gameStore = createGameStore(undefined, activeSaveKey());

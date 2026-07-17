@@ -8,14 +8,26 @@ import { useState } from 'react';
 import { Speech } from '../../speech';
 import { bridge } from '../../bridge';
 import { Dialog, Sfx, loseHeart } from '../../ui';
+import { immersionText } from '../../engine/immersion';
+import i18n from '../../i18n';
 import type { Step, Option } from '../../types';
+
+/** Texto de apoyo con modo inmersión 🇬🇧: en UI inglesa usa el override
+    EN de la misión (si existe); si no, el texto español del contenido. */
+type SupportField = 'explain' | 'hint' | 'translationHint';
+function support(field: SupportField, fallback: string): string;
+function support(field: SupportField, fallback?: string): string | undefined;
+function support(field: SupportField, fallback?: string): string | undefined {
+  return immersionText(Dialog.quest?.id ?? '', Dialog.stepIndex, field, i18n.language, fallback);
+}
 
 /* ─────────── info: línea del NPC + Continuar ─────────── */
 export function InfoStep({ step }: { step: Extract<Step, { type: 'info' }> }) {
+  const hint = support('translationHint', step.translationHint);
   return (
     <>
-      {step.translationHint &&
-        <div className="ex-instruction" dangerouslySetInnerHTML={{ __html: step.translationHint }} />}
+      {hint &&
+        <div className="ex-instruction" dangerouslySetInnerHTML={{ __html: hint }} />}
       <button className="btn btn-green"
         onClick={() => { Sfx.pop(); Dialog.next(); }}>Continuar</button>
     </>
@@ -36,7 +48,7 @@ export function OptionsStep({ step, label, question, onReveal }: {
       setLocked(true);
       setStatus(s => ({ ...s, [opt.t]: 'correct' }));
       onReveal?.();
-      Dialog.onCorrect(step.explain, opt.t);
+      Dialog.onCorrect(support('explain', step.explain), opt.t);
     } else {
       setStatus(s => ({ ...s, [opt.t]: 'wrong' }));
       Dialog.noteFail();
@@ -96,7 +108,7 @@ export function CollocStep({ step }: { step: Extract<Step, { type: 'colloc' }> }
       setLocked(true); setFilled(true);
       setStatus(s => ({ ...s, [word]: 'correct' }));
       Speech.speak(step.s.replace('___', step.ok), Dialog.lastAccent);
-      Dialog.onCorrect(step.explain, step.s.replace('___', step.ok));
+      Dialog.onCorrect(support('explain', step.explain), step.s.replace('___', step.ok));
     } else {
       setStatus(s => ({ ...s, [word]: 'wrong' }));
       Dialog.feedback(false, 'Esa combinación no suena natural en inglés… pierdes un ❤️.');

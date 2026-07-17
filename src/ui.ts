@@ -10,9 +10,10 @@ import {
 import { earnedBadgeIds } from './engine/badges';
 import {
   startPos, stepAt, advance, npcKeyFor, accentFor, lineFor,
-  stripVocabTags, vocabHtml, isPerfectRound, buildGymQuest, buildQuizQuest,
+  stripVocabTags, vocabHtml, wordInfoFor, isPerfectRound,
+  buildGymQuest, buildQuizQuest,
 } from './engine/dialogMachine';
-import { gameStore, SAVE_KEY, type PlayerSave } from './store/gameStore';
+import { gameStore, activeSaveKey, type PlayerSave } from './store/gameStore';
 import { ui } from './store/uiStore';
 import { dlg } from './store/dialogStore';
 import type { Quest, Step, Accent } from './types';
@@ -50,7 +51,7 @@ export const State = {
   set quizCount(v: number) { gameStore.setState({ quizCount: v }); },
   load() {
     try {
-      const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}') as Partial<PlayerSave>;
+      const s = JSON.parse(localStorage.getItem(activeSaveKey()) || '{}') as Partial<PlayerSave>;
       gameStore.setState(s);
       if (this.hearts <= 0) this.hearts = 5;
     } catch { /* JSON corrupto → se queda el estado por defecto */ }
@@ -186,6 +187,7 @@ export const Dialog = {
   close() {
     this.open = false;
     Speech.stop(); Speech.stopListening();
+    dlg().setWordTip(null);
     dlg().setOpen(false);
     if (!this.quest || State.done[this.quest.id]) ui().setBanner(null);
   },
@@ -204,6 +206,7 @@ export const Dialog = {
     this.lastAccent = accentFor(step, npc.accent);
 
     // <v>palabra</v> → vocabulario subrayado; hide = paso listen 🎧
+    dlg().setWordTip(null); // línea nueva ⇒ fuera el tip de la anterior
     dlg().setLine(hide ? { kind: 'hidden' } : { kind: 'html', value: vocabHtml(raw) });
     if (raw) this.speakLine();
   },
@@ -216,6 +219,17 @@ export const Dialog = {
     await Speech.speak(this.lastText, this.lastAccent);
     dlg().setSpeaking(false);
   },
+
+  /* 💡 Palabra subrayada tocada: pronunciarla (acento del NPC actual)
+     y mostrar su significado — sale del paso `vocab` que la introduce
+     (opción correcta + explain) vía wordInfoFor(). Tocar otra vez la
+     misma palabra vuelve a pronunciarla (repetible sin límite). */
+  explainWord(word: string) {
+    if (!word) return;
+    dlg().setWordTip(wordInfoFor(word, QUESTS));
+    void Speech.speak(word, this.lastAccent);
+  },
+  hideWordTip() { dlg().setWordTip(null); },
 
   feedback(ok: boolean, msg: string, sub = '') {
     dlg().setFeedback({
@@ -354,7 +368,7 @@ export const Dialog = {
           perfect + '<br><br>' +
           (q.id === 'quiz-show'
             ? '📺 Las preguntas cambian en cada ronda — vuelve cuando quieras (📺 o hablando con Amara).'
-            : '💪 Puedes volver a entrenar cuando quieras (💪 o hablando con Duo).'),
+            : '💪 Puedes volver a entrenar cuando quieras (💪 o hablando con Coco).'),
       });
       return;
     }

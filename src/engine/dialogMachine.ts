@@ -52,6 +52,41 @@ export function vocabHtml(s: string): string {
   return s.replace(/<v>(.+?)<\/v>/g, '<span class="vocab-word">$1</span>');
 }
 
+/* ─────────── Glosario clicable (tocar la palabra subrayada) ───────────
+   El significado se deriva del propio contenido: el paso `vocab` de la
+   misión que introduce la palabra ya trae la opción correcta (= su
+   significado) y `explain`. Para las palabras de los intros del Gym 💪 y
+   el Quiz 📺 (que no tienen paso vocab) hay un mini-glosario propio. */
+
+export interface WordInfo { word: string; meaning?: string; explain?: string }
+
+const EXTRA_GLOSSARY: Record<string, WordInfo> = {
+  'go together': {
+    word: 'go together',
+    meaning: 'Combinar bien / ir bien juntas (palabras que suenan naturales juntas)',
+  },
+  'perfect round': {
+    word: 'perfect round',
+    meaning: 'Ronda perfecta: responder todo sin ningún fallo',
+  },
+};
+
+export function wordInfoFor(word: string, quests: readonly Quest[]): WordInfo {
+  const key = word.trim().toLowerCase();
+  for (const q of quests) {
+    for (const step of q.steps) {
+      if (step.type === 'vocab' && step.word.toLowerCase() === key) {
+        return {
+          word: step.word,
+          meaning: step.options.find(o => o.ok)?.t,
+          explain: step.explain,
+        };
+      }
+    }
+  }
+  return EXTRA_GLOSSARY[key] ?? { word: word.trim() };
+}
+
 /** Ronda perfecta del Quiz Show (0 fallos en la sesión) → 💎 extra */
 export function isPerfectRound(questId: string, fails: number): boolean {
   return questId === 'quiz-show' && fails === 0;

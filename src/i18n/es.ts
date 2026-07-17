@@ -7,7 +7,9 @@
    ══════════════════════════════════════════════════════════════ */
 export default {
   start: {
-    tagline: 'Un RPG donde vives en inglés.<br>Habla 🎤 · Escucha 🎧 · Explora 🗺️ · Nivel B2',
+    pitch1: '¡Miau! Soy <b>Coco</b>, tu gata guía 🐾',
+    pitch2: 'Ven a vivir a un pueblo donde <b>todo pasa en inglés</b> 🗺️',
+    pitch3: 'Habla 🎤, escucha 🎧 y gana XP, 🪙 y 💎 — nivel B2',
     play: '▶ \u00a0JUGAR',
     how: '❓ Cómo jugar',
     voice: '⚙️ Voz IA (API)',
@@ -17,6 +19,26 @@ export default {
       us: 'Zari — acento americano', gb: 'Oscar — acento británico',
       au: 'Lin — acento australiano', in: 'Priya — acento indio',
     },
+    profile: '👤 Jugador:',
+  },
+
+  profiles: {
+    title: '👤 Perfiles de jugador',
+    sub: 'Cada perfil guarda su propia partida en este dispositivo. También puedes copiar un <b>código</b> para continuar en otro dispositivo.',
+    guest: 'Invitado',
+    active: '✓ jugando',
+    play: 'Jugar',
+    newName: 'Nombre del nuevo perfil…',
+    create: '➕ Crear perfil',
+    confirmDelete: '¿Borrar el perfil "{{name}}" y su partida? Esta acción no se puede deshacer.',
+    exportBtn: '📤 Código de mi partida',
+    exportHint: 'Copia este código y pégalo en "Importar" en el otro dispositivo:',
+    copied: '✅ Código copiado al portapapeles',
+    importBtn: '📥 Importar',
+    importPlaceholder: 'Pega aquí un código ETA1.…',
+    importOk: '✅ Partida importada como perfil nuevo',
+    badCode: '❌ Ese código no es válido',
+    close: 'Cerrar',
   },
 
   hud: {
@@ -41,6 +63,7 @@ export default {
 
   dialog: {
     listenHidden: '🎧 Escucha con atención… (texto oculto — usa 🔊 para repetir)',
+    showText: '👁 Mostrar texto',
     close: 'Salir de la conversación',
     replay: 'Escuchar de nuevo',
   },
@@ -108,7 +131,7 @@ export default {
       },
       {
         h: '💪📺 Práctica infinita',
-        html: '<ul><li><b>Collocation Gym 💪</b> (botón 💪 o hablando con Duo): 5 combinaciones naturales de palabras — +15 XP y +10 🪙 cada vez.</li><li><b>Grammar Quiz Show 📺</b> (botón 📺 o hablando con Amara): 8 preguntas B2 al azar — +25 XP y +20 🪙; ronda perfecta = <b>+1 💎</b>.</li></ul>',
+        html: '<ul><li><b>Collocation Gym 💪</b> (botón 💪 o hablando con Coco): 5 combinaciones naturales de palabras — +15 XP y +10 🪙 cada vez.</li><li><b>Grammar Quiz Show 📺</b> (botón 📺 o hablando con Amara): 8 preguntas B2 al azar — +25 XP y +20 🪙; ronda perfecta = <b>+1 💎</b>.</li></ul>',
       },
       {
         h: '🏆 Logros y progreso',

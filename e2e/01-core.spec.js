@@ -4,13 +4,13 @@
 const { test, expect } = require('./fixtures');
 const H = require('./helpers');
 
-test('QA1: JUGAR muestra el mundo, HUD con 5 corazones y saludo por voz de Duo', async ({ page }) => {
+test('QA1: JUGAR muestra el mundo, HUD con 5 corazones y saludo por voz de Coco', async ({ page }) => {
   await H.startGame(page);
   await expect(page.locator('#hud')).toBeVisible();
   await expect(page.locator('#hud-hearts')).toHaveText('5');
   await expect(page.locator('#hud-level')).toHaveText('1');
   await expect(page.locator('#game-canvas')).toBeVisible();
-  // Saludo de Duo (Speech.speak con retardo ~400ms, capturado por el mock TTS)
+  // Saludo de Coco (Speech.speak con retardo ~400ms, capturado por el mock TTS)
   await expect.poll(async () =>
     page.evaluate(() => window.__ttsLog.map(u => u.text).join(' | ')),
   { timeout: 5000 }).toContain('Welcome to English Town');

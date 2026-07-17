@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import {
   startPos, stepAt, advance, npcKeyFor, accentFor, lineFor,
   stripVocabTags, vocabHtml, isPerfectRound, buildGymQuest, buildQuizQuest,
+  wordInfoFor,
 } from '../src/engine/dialogMachine';
 import { QUESTS, questsReady, NPCS, COLLOCATIONS, QUIZ_BANK } from '../src/data';
 import type { Quest, Step } from '../src/types';
@@ -57,6 +58,34 @@ describe('resolución de NPC / acento / texto', () => {
     expect(stripVocabTags('Hi <v>there</v>!')).toBe('Hi there!');
     expect(vocabHtml('Hi <v>there</v>!'))
       .toBe('Hi <span class="vocab-word">there</span>!');
+  });
+});
+
+describe('wordInfoFor (glosario clicable 💡)', () => {
+  it('deriva el significado del paso vocab que introduce la palabra', () => {
+    const info = wordInfoFor('make out', QUESTS);
+    const vocab = muddyMap.steps.find(s => s.type === 'vocab' && s.word === 'make out');
+    expect(vocab).toBeDefined();
+    if (vocab?.type === 'vocab') {
+      expect(info.word).toBe('make out');
+      expect(info.meaning).toBe(vocab.options.find(o => o.ok)?.t);
+      expect(info.explain).toBe(vocab.explain);
+    }
+  });
+
+  it('es case-insensitive y recorta espacios', () => {
+    expect(wordInfoFor('  Make OUT ', QUESTS).meaning)
+      .toBe(wordInfoFor('make out', QUESTS).meaning);
+  });
+
+  it('palabras de los intros de Gym/Quiz salen del mini-glosario', () => {
+    expect(wordInfoFor('go together', QUESTS).meaning).toMatch(/Combinar/);
+    expect(wordInfoFor('perfect round', QUESTS).meaning).toMatch(/Ronda perfecta/);
+  });
+
+  it('palabra desconocida ⇒ solo la palabra, sin significado', () => {
+    expect(wordInfoFor('flabbergasted', QUESTS))
+      .toEqual({ word: 'flabbergasted' });
   });
 });
 

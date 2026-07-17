@@ -105,9 +105,31 @@ export const Speech = (() => {
   const supported = !!SR;
   let rec: SRInstance | null = null;
 
+  /* ── Permiso de micrófono: se pide UNA sola vez ──
+     webkitSpeechRecognition puede volver a mostrar el aviso del navegador
+     en cada start() si el permiso del origen no quedó como "concedido".
+     Pedirlo una única vez con getUserMedia fija ese estado (elige
+     "Permitir siempre") y el navegador lo recuerda: las siguientes
+     grabaciones ya no preguntan. Si falla (denegado, sin mic, e2e),
+     listen() sigue su curso y la UI ya ofrece el teclado alternativo. */
+  let micAsked = false;
+  async function ensureMicPermission(): Promise<void> {
+    if (micAsked || !navigator.mediaDevices?.getUserMedia) return;
+    micAsked = true;
+    try {
+      const st = await navigator.permissions?.query?.(
+        { name: 'microphone' as PermissionName });
+      if (st?.state === 'granted') return;     // ya concedido: no molestar
+    } catch { /* Permissions API no disponible (Safari viejo) */ }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach(t => t.stop()); // solo queríamos el permiso
+    } catch { /* denegado o sin micro: rec.start() reportará el error */ }
+  }
+
   /* Escucha una frase del jugador. Devuelve promesa con el texto oído. */
   function listen(lang: Accent = 'en-US'): Promise<string[]> {
-    return new Promise<string[]>((resolve, reject) => {
+    return ensureMicPermission().then(() => new Promise<string[]>((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
       try { if (rec) rec.abort(); } catch { /* ya estaba parado */ }
       rec = new SR();
@@ -126,7 +148,7 @@ export const Speech = (() => {
       rec.onerror = (ev: SRErrorEvent) => { if (!settled) { settled = true; reject(new Error(ev.error)); } };
       rec.onend = () => { if (!settled) { settled = true; reject(new Error('no-speech')); } };
       rec.start();
-    });
+    }));
   }
 
   function stopListening() { try { if (rec) rec.stop(); } catch { /* ya estaba parado */ } }

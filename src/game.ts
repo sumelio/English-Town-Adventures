@@ -196,7 +196,7 @@ export function tryInteract() {
   if (!key) return;
   const quest = questForNPC(key);
   if (quest) { Sfx.pop(); Dialog.start(quest); return; }
-  // Duo sin misión pendiente → Collocation Gym repetible 💪
+  // Coco sin misión pendiente → Collocation Gym repetible 💪
   if (key === 'duo') { Sfx.pop(); Dialog.startGym(); return; }
   // Amara sin misión pendiente → Grammar Quiz Show repetible 📺
   if (key === 'amara') { Sfx.pop(); Dialog.startQuiz(); return; }
@@ -243,7 +243,7 @@ function update(dt: number) {
     $('interact-hint').innerHTML = q
       ? `⭐ <b>${NPCS[near].name}</b> tiene una misión — pulsa <b>E</b> / 💬`
       : near === 'duo'
-        ? `💪 <b>Duo</b> te invita al Collocation Gym — pulsa <b>E</b> / 💬`
+        ? `💪 <b>Coco</b> te invita al Collocation Gym — pulsa <b>E</b> / 💬`
         : near === 'amara'
           ? `📺 <b>Amara</b> presenta el Grammar Quiz Show — pulsa <b>E</b> / 💬`
           : `Pulsa <b>E</b> / 💬 para saludar a <b>${NPCS[near].name}</b>`;
@@ -378,19 +378,39 @@ function drawCharacter(x: number, y: number, color: string,
   ctx.beginPath(); ctx.ellipse(x, y + 20, 15, 5, 0, 0, 7); ctx.fill();
 
   if (isPlayer) {
-    // Búho verde estilo Duo
-    ctx.fillStyle = '#58cc02';
+    // Gatito negro "Coco" 🐈‍⬛ — mascota del juego
+    // cola
+    ctx.strokeStyle = '#2e2e36'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 12, by + 12);
+    ctx.quadraticCurveTo(x + 24, by + 10, x + 22, by - 4); ctx.stroke();
+    // orejas (triángulos) + interior rosa
+    ctx.fillStyle = '#2e2e36';
+    ctx.beginPath(); ctx.moveTo(x - 14, by - 12); ctx.lineTo(x - 10, by - 27); ctx.lineTo(x - 2, by - 16); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 14, by - 12); ctx.lineTo(x + 10, by - 27); ctx.lineTo(x + 2, by - 16); ctx.fill();
+    ctx.fillStyle = '#ff9fb5';
+    ctx.beginPath(); ctx.moveTo(x - 11, by - 15); ctx.lineTo(x - 9, by - 23); ctx.lineTo(x - 5, by - 16); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 11, by - 15); ctx.lineTo(x + 9, by - 23); ctx.lineTo(x + 5, by - 16); ctx.fill();
+    // cuerpo + barriga
+    ctx.fillStyle = '#2e2e36';
     ctx.beginPath(); ctx.ellipse(x, by, 16, 19, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#89e219';
-    ctx.beginPath(); ctx.ellipse(x, by + 6, 10, 11, 0, 0, 7); ctx.fill();
-    // ojos
-    ctx.fillStyle = '#fff';
-    ctx.beginPath(); ctx.arc(x - 6, by - 8, 6, 0, 7); ctx.arc(x + 6, by - 8, 6, 0, 7); ctx.fill();
-    ctx.fillStyle = '#4b4b4b';
-    ctx.beginPath(); ctx.arc(x - 5, by - 8, 2.6, 0, 7); ctx.arc(x + 7, by - 8, 2.6, 0, 7); ctx.fill();
-    // pico
-    ctx.fillStyle = '#f49000';
-    ctx.beginPath(); ctx.moveTo(x - 4, by - 3); ctx.lineTo(x + 4, by - 3); ctx.lineTo(x, by + 3); ctx.fill();
+    ctx.fillStyle = '#4a4a55';
+    ctx.beginPath(); ctx.ellipse(x, by + 8, 9, 9, 0, 0, 7); ctx.fill();
+    // ojos verdes de gato (pupila vertical)
+    ctx.fillStyle = '#a6f26a';
+    ctx.beginPath(); ctx.arc(x - 6, by - 8, 5, 0, 7); ctx.arc(x + 6, by - 8, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#22232a';
+    ctx.beginPath(); ctx.ellipse(x - 6, by - 8, 1.6, 4, 0, 0, 7); ctx.ellipse(x + 6, by - 8, 1.6, 4, 0, 0, 7); ctx.fill();
+    // nariz rosa + bigotes
+    ctx.fillStyle = '#ff8fab';
+    ctx.beginPath(); ctx.moveTo(x - 3, by - 1); ctx.lineTo(x + 3, by - 1); ctx.lineTo(x, by + 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, by + 1); ctx.lineTo(x - 14, by - 1);
+    ctx.moveTo(x - 5, by + 3); ctx.lineTo(x - 14, by + 5);
+    ctx.moveTo(x + 5, by + 1); ctx.lineTo(x + 14, by - 1);
+    ctx.moveTo(x + 5, by + 3); ctx.lineTo(x + 14, by + 5);
+    ctx.stroke();
+    ctx.lineCap = 'butt';   // no contaminar otros trazos
   } else {
     // NPC: cuerpo de color + cabeza
     ctx.fillStyle = color;
@@ -554,7 +574,7 @@ export async function startGame() {
   ui().setScreen('game');   // desmonta la portada y muestra juego + HUD
   resize();
   Sfx.coin();
-  // Saludo de Duo (gesto de usuario ya realizado → TTS permitido)
+  // Saludo de Coco (gesto de usuario ya realizado → TTS permitido)
   setTimeout(() => {
     npcToast('duo', 'Welcome to English Town! Talk to EDDY in the park. ⭐', 5000);
     Speech.speak('Welcome to English Town! Find Eddy in the park to start your first adventure.', 'en-US');

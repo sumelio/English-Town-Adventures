@@ -10,6 +10,7 @@
    `area.innerHTML = ''` legado.
    ══════════════════════════════════════════════════════════════ */
 import { create } from 'zustand';
+import type { WordInfo } from '../engine/dialogMachine';
 
 export interface NpcHeader { name: string; color: string; accent: string }
 
@@ -32,16 +33,20 @@ interface DialogUIState {
   speaking: boolean;                    // clase .speaking del botón 🔊
   stepKey: number;                      // nonce de remontaje del paso
   feedback: Feedback | null;
+  wordTip: WordInfo | null;             // 💡 palabra subrayada tocada
   setOpen(open: boolean): void;
   setNpc(npc: NpcHeader): void;
   setLine(line: NpcLine): void;
   setSpeaking(speaking: boolean): void;
   bumpStep(): void;
   setFeedback(feedback: Feedback | null): void;
+  setWordTip(wordTip: WordInfo | null): void;
 }
 
 export const useDialogStore = create<DialogUIState>()(set => ({
   open: false, npc: null, line: null, speaking: false, stepKey: 0, feedback: null,
+  wordTip: null,
+  setWordTip: wordTip => set({ wordTip }),
   setOpen: open => set({ open }),
   setNpc: npc => set({ npc }),
   setLine: line => set({ line }),

@@ -49,6 +49,21 @@ html, body { height: 100%; overflow: hidden; background: #ddf4ff; color: var(--t
 @keyframes bounce { 0%,100% { transform: translateY(0);} 50% { transform: translateY(-12px);} }
 .start-card h1 { color: var(--green); font-size: 34px; line-height: 1.1; margin: 8px 0 12px; }
 .tagline { font-size: 15px; color: #777; margin-bottom: 14px; }
+/* Avatar Coco + burbuja de diálogo (pitch rotatorio de la portada) */
+.coco-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.coco-bubble {
+  position: relative; background: #f4fbec; border: 2px solid var(--green);
+  border-radius: 16px; padding: 8px 14px; font-size: 14.5px; color: #555;
+  line-height: 1.35; min-height: 42px; display: flex; align-items: center;
+  justify-content: center; animation: bubble-in .25s ease-out;
+}
+.coco-bubble::before {
+  content: ''; position: absolute; top: -9px; left: 50%;
+  transform: translateX(-50%) rotate(45deg); width: 14px; height: 14px;
+  background: #f4fbec; border-left: 2px solid var(--green);
+  border-top: 2px solid var(--green);
+}
+@keyframes bubble-in { from { opacity: 0; transform: translateY(6px); } }
 .accent-row { font-size: 30px; letter-spacing: 10px; margin-bottom: 22px; }
 .mic-note { margin-top: 14px; font-size: 12px; color: #999; }
 
@@ -172,6 +187,35 @@ html, body { height: 100%; overflow: hidden; background: #ddf4ff; color: var(--t
   text-underline-offset: 4px; cursor: help; color: var(--blue-dark); font-weight: 700;
 }
 
+/* 👁 Paso listen: botón para revelar la transcripción */
+.btn-show-text {
+  display: block; margin-top: 8px; border: 2px solid #e5e5e5; background: #fff;
+  border-radius: 10px; padding: 5px 12px; font-family: inherit; font-size: 12.5px;
+  font-weight: 800; color: #999; letter-spacing: .5px; cursor: pointer;
+  box-shadow: 0 2px 0 #e5e5e5; transition: all .12s;
+}
+.btn-show-text:hover { background: #f0faff; border-color: var(--blue); color: var(--blue-dark); }
+
+/* 💡 Tarjeta de la palabra tocada: 🔊 palabra — significado (+ nota) */
+.vocab-tip {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: #f0faff; border: 2px solid var(--blue); border-radius: 14px;
+  padding: 10px 12px; margin-bottom: 12px; animation: tip-in .18s ease-out;
+}
+@keyframes tip-in { from { opacity: 0; transform: translateY(-4px); } }
+.vocab-tip-speak {
+  border: none; background: var(--blue); color: #fff; border-radius: 10px;
+  width: 34px; height: 34px; font-size: 15px; cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 2px 0 var(--blue-dark);
+}
+.vocab-tip-body { font-size: 15px; line-height: 1.45; padding-top: 5px; }
+.vocab-tip-body b { color: var(--blue-dark); }
+.vocab-tip-body small { display: block; color: #7a8a99; margin-top: 3px; }
+.vocab-tip-close {
+  margin-left: auto; border: none; background: transparent; border-radius: 50%;
+  width: 26px; height: 26px; font-size: 13px; cursor: pointer; color: #8ab; flex-shrink: 0;
+}
+
 /* Área de ejercicios */
 #exercise-area { display: flex; flex-direction: column; gap: 10px; }
 .ex-instruction { font-size: 13px; font-weight: 800; color: #999; letter-spacing: 1px; text-transform: uppercase; }
@@ -288,6 +332,34 @@ input.type-answer {
 #settings-overlay {
   position: fixed; inset: 0; z-index: 60; background: rgba(20,40,60,.55);
   display: flex; align-items: center; justify-content: center;
+}
+
+/* ══════════ Perfiles de jugador ══════════ */
+#profiles-overlay {
+  position: fixed; inset: 0; z-index: 60; background: rgba(20,40,60,.55);
+  display: flex; align-items: center; justify-content: center;
+}
+.profiles-card { width: min(480px, 94%); gap: 10px; }
+.profile-list {
+  list-style: none; display: flex; flex-direction: column; gap: 6px;
+  max-height: 200px; overflow-y: auto;
+}
+.profile-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border: 2px solid #eee; border-radius: 12px;
+}
+.profile-item.active { border-color: var(--green); background: #f4fbec; }
+.profile-name { flex: 1; font-weight: 800; color: #555; text-align: left; }
+.profile-tag { font-size: 12.5px; font-weight: 800; color: var(--green-dark); }
+.btn-mini { font-size: 13px; padding: 7px 12px; }
+.profile-row { display: flex; gap: 8px; }
+.profile-row input {
+  flex: 1; font-family: inherit; font-size: 14px; padding: 9px 12px;
+  border: 2px solid #e5e5e5; border-radius: 12px; background: #fff; min-width: 0;
+}
+.export-box textarea {
+  width: 100%; font-family: monospace; font-size: 12px; padding: 8px 10px;
+  border: 2px solid #e5e5e5; border-radius: 12px; resize: none; color: #666;
 }
 
 /* ══════════ Cómo jugar (reglas) ══════════ */
